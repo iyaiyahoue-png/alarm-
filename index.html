@@ -361,6 +361,48 @@
     border-color:var(--white);background:var(--panel-2);
     box-shadow:inset 0 0 0 2px var(--white);
   }
+  .custom-row{flex-direction:column;align-items:stretch;gap:18px}
+  .voice-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+  .voice-list:empty{display:none}
+  .voice-empty{
+    border:2px dashed #333;border-radius:24px;padding:22px;text-align:center;
+    color:var(--mid);font-weight:700;font-size:.95rem;
+  }
+  .voice-empty[hidden]{display:none}
+  .voice-item{
+    display:flex;align-items:center;gap:10px;
+    background:var(--panel-3);border:1px solid var(--panel-4);border-radius:24px;
+    padding:10px 12px 10px 22px;color:var(--white);
+    animation:pop .35s var(--spring);
+    transition:background-color .3s var(--ease),color .3s var(--ease),border-color .3s var(--ease);
+  }
+  .voice-item.selected{background:var(--white);color:var(--black);border-color:var(--white)}
+  .voice-item.playing{border-color:var(--white);box-shadow:inset 0 0 0 1px var(--white)}
+  .random-row{
+    display:flex;align-items:center;gap:16px;flex-wrap:wrap;
+    background:var(--panel-3);border:1px solid var(--panel-4);border-radius:24px;
+    padding:16px 12px 16px 22px;
+  }
+  .random-row .lab{flex:1 1 240px;min-width:0;display:grid;gap:3px}
+  .random-row .lab b{font-weight:800;color:var(--white);font-size:1.02rem}
+  .random-row .lab small{color:var(--ink-2);font-size:.9rem}
+  .voice-main{
+    flex:1 1 auto;min-width:0;text-align:left;display:grid;gap:1px;
+    color:inherit;padding:6px 0;border-radius:16px;
+  }
+  .voice-main:active{transform:scale(.99)}
+  .voice-name{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .voice-meta{font-size:.85rem;color:var(--ink-2);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .voice-item.selected .voice-meta{color:#525252}
+  .voice-play,.voice-del{
+    flex:0 0 auto;width:50px;height:50px;border-radius:50%;
+    display:inline-flex;align-items:center;justify-content:center;color:inherit;
+  }
+  .voice-play{background:var(--panel-4);color:var(--white)}
+  .voice-item.selected .voice-play{background:var(--black);color:var(--white)}
+  .voice-play svg{width:21px;height:21px}
+  .voice-del{opacity:.6}
+  .voice-del svg{width:21px;height:21px;stroke-width:2.3}
   .btn-file{
     min-height:54px;padding:10px 26px;border-radius:999px;
     background:var(--white);color:var(--black);font-weight:800;
@@ -454,6 +496,20 @@
   .dd-wrap.open .dd-btn{background:var(--panel-4);border-color:#525252}
   .dd-wrap.open .dd-chev{transform:rotate(180deg);background:var(--white);color:var(--black)}
   .dd-btn:disabled{opacity:.38;cursor:not-allowed}
+  .dd-btn .dd-val{flex:1 1 auto;min-width:0}
+  .dd-random-check{
+    flex:0 0 auto;width:34px;height:34px;border-radius:50%;
+    background:var(--black);color:var(--white);
+    display:none;align-items:center;justify-content:center;
+  }
+  .dd-random-check svg{width:19px;height:19px;stroke-width:3.2}
+  #soundDd.random-on .dd-btn{
+    background:var(--white);color:var(--black);border-color:var(--white);
+    padding-left:14px;
+  }
+  #soundDd.random-on.open .dd-btn{background:#E5E5E5;border-color:#E5E5E5}
+  #soundDd.random-on .dd-random-check{display:inline-flex;animation:pop .45s var(--spring)}
+  #soundDd.random-on .dd-chev{background:var(--black);color:var(--white)}
   .dd-menu{
     position:absolute;top:calc(100% + 12px);right:0;z-index:50;
     width:max-content;min-width:100%;max-width:min(92vw,360px);
@@ -801,20 +857,27 @@
 
   <div class="set-list">
     <div class="set-row custom-row" id="customRow">
-      <div class="lab"><b>自分の音声</b><small id="customStatus" aria-live="polite">mp3 / wav / ogg / m4a など。ドラッグ＆ドロップも可。ファイルはこのブラウザ内だけに保存されます。</small></div>
+      <div class="lab"><b>自分の音声</b><small id="customStatus" aria-live="polite">何個でも保存できます。mp3 / wav / ogg / m4a など。複数まとめて選んだり、ドラッグ＆ドロップしたりもできます。ファイルはこのブラウザ内だけに保存されます。</small></div>
+      <ul class="voice-list" id="customList" aria-label="保存した自分の音声"></ul>
+      <p class="voice-empty" id="customEmpty">まだ保存されていません。下のボタンから音声を追加してください。</p>
       <div class="custom-ctl">
-        <span class="custom-name" id="customName">未設定</span>
-        <button type="button" class="btn-file" id="customPickBtn">ファイルを選ぶ</button>
-        <button type="button" class="btn-clear" id="customClearBtn" hidden>削除</button>
-        <input type="file" id="customFileInput" accept="audio/*,.mp3,.wav,.ogg,.m4a,.aac,.flac,.webm" hidden aria-label="自分の音声ファイルを選ぶ" />
+        <button type="button" class="btn-file" id="customPickBtn">＋ 音声を追加</button>
+        <input type="file" id="customFileInput" accept="audio/*,.mp3,.wav,.ogg,.m4a,.aac,.flac,.webm" multiple hidden aria-label="自分の音声ファイルを選ぶ（複数可）" />
+      </div>
+      <div class="random-row">
+        <div class="lab"><b>ランダム再生</b><small>アラームが鳴るたび、保存した自分の音声からランダムに選びます。鳴っている間は、1つ終わるたびに次の音声へランダムに切り替わります（同じ音声は続きません）。試し聞きもランダムになります。</small></div>
+        <label class="switch">
+          <input type="checkbox" id="randomToggle" aria-label="ランダム再生" />
+          <i></i>
+        </label>
       </div>
     </div>
 
     <div class="set-row">
-      <div class="lab"><b>音の種類</b><small>内蔵音か、自分の音声を選べます</small></div>
+      <div class="lab"><b>音の種類</b><small id="soundKindNote">内蔵音か、自分の音声を選べます</small></div>
       <div class="dd-wrap" id="soundDd">
         <button type="button" class="dd-btn" id="soundSelectBtn" aria-haspopup="listbox" aria-expanded="false" aria-label="音の種類">
-          <span class="dd-val">ベル</span><span class="dd-chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+          <span class="dd-random-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.5 5 5 10-11"/></svg></span><span class="dd-val">ベル</span><span class="dd-chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
         </button>
         <div class="dd-menu" role="listbox" aria-label="音の種類">
           <button type="button" class="dd-item" role="option" aria-selected="false" data-value="bell"><span class="dd-label">ベル</span><svg class="dd-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"/></svg></button>
@@ -888,12 +951,12 @@
     </div>
 
     <div class="set-row">
-      <div class="lab"><b>試し聞き</b><small>今の音と音量で数秒だけ鳴らします</small></div>
+      <div class="lab"><b>試し聞き</b><small>自分の音声は最後まで再生します。もう一度押すと途中で止まります</small></div>
       <button type="button" class="btn-test" id="testBtn">試し聞き</button>
     </div>
 
     <div class="set-row">
-      <div class="lab"><b>HTMLファイルとして保存</b><small>今のアラームと設定も一緒に書き出します。自分の音声を設定している場合は、その音声もHTMLに含まれます（大きいファイルは除く）。ダウンロードしたファイルは、ネットにつながっていなくても開いて使えます。</small></div>
+      <div class="lab"><b>HTMLファイルとして保存</b><small>今のアラームと設定も一緒に書き出します。保存した自分の音声もHTMLに含まれます（合計が大きい分は除く）。ダウンロードしたファイルは、ネットにつながっていなくても開いて使えます。</small></div>
       <button type="button" class="btn-export" id="exportBtn">
         <svg class="ic-dl" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-4px;margin-right:6px"><g class="dl-arrow"><path d="M12 4v10"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/></g><path d="M4 19.5h16"/></svg>目覚まし時計.html をダウンロード
       </button>
@@ -1027,7 +1090,7 @@
 
   var seedData = (window.__ALARM_SEED__ && typeof window.__ALARM_SEED__ === "object")
     ? window.__ALARM_SEED__ : null;
-  var defaultSettings = { sound:"bell", volume:50, fade:true, fadeSec:30, snoozeMin:5, wakeLock:false };
+  var defaultSettings = { sound:"bell", customId:null, randomVoice:false, volume:50, fade:true, fadeSec:30, snoozeMin:5, wakeLock:false };
   var state = { alarms:[], settings:Object.assign({}, defaultSettings), snooze:null, lastFired:{} };
 
   function loadState(){
@@ -1062,15 +1125,18 @@
   var digitEls = { h:[$("dH1"),$("dH2")], m:[$("dM1"),$("dM2")], s:[$("dS1"),$("dS2")] };
   var secTrack=$("secBarTrack");
   var secHead = secBar.querySelector(".sec-head");
-  var customRow=$("customRow"), customStatus=$("customStatus"), customNameEl=$("customName");
-  var customPickBtn=$("customPickBtn"), customClearBtn=$("customClearBtn"), customFileInput=$("customFileInput");
+  var customRow=$("customRow"), customStatus=$("customStatus");
+  var customListEl=$("customList"), customEmptyEl=$("customEmpty");
+  var customPickBtn=$("customPickBtn"), customFileInput=$("customFileInput");
+  var randomToggle=$("randomToggle");
   var customOption=$("customOption");
   var nextBox=$("nextBox"), nextCap=$("nextCap"), nextMain=$("nextMain"), nextSub=$("nextSub");
   var snoozeBox=$("snoozeBox"), snoozeText=$("snoozeText");
   var form=$("alarmForm"), formTitle=$("formTitle"), timeInput=$("timeInput"), labelInput=$("labelInput");
   var submitBtn=$("submitBtn"), cancelEditBtn=$("cancelEditBtn"), deleteBtn=$("deleteBtn");
   var alarmList=$("alarmList"), emptyMsg=$("emptyMsg"), alarmCount=$("alarmCount");
-  var soundDd=$("soundDd"), fadeDd=$("fadeDd"), snoozeDd=$("snoozeDd"), fadeSelectBtn=$("fadeSelectBtn"), testBtn=$("testBtn");
+  var soundDd=$("soundDd"), soundSelectBtn=$("soundSelectBtn"), soundKindNote=$("soundKindNote"),
+      fadeDd=$("fadeDd"), snoozeDd=$("snoozeDd"), fadeSelectBtn=$("fadeSelectBtn"), testBtn=$("testBtn");
   var volWrap=$("volWrap"), volSlider=$("volumeSlider"), volTrack=$("volTrack"),
       volBubble=$("volBubble"), volumeVal=$("volumeVal");
   var volTicks = Array.prototype.slice.call(volTrack.querySelectorAll(".vol-ticks i"));
@@ -1170,8 +1236,27 @@
   /* ---------- 音（WebAudioで生成） ---------- */
   var audioCtx=null, masterGain=null, patternTimer=null, testTimer=null;
   var soundMode=null; // "ring" | "test" | null
-  var customAudio=null; // { name, type, size, duration, blob, url, saved }
+  var customAudios=[]; // 保存した自分の音声すべて { id, name, type, size, duration, blob, url, saved, createdAt }
+  var customAudio=null; // そのうち今使うもの（settings.customId で選ぶ）
+  var playingVoice=null; // ランダム再生で今鳴らしているもの（選んだ音声とは別に覚える）
+  var lastVoiceId=null; // 直前に鳴らした音声。ランダムで同じものが続かないようにする
   var customEl=null, customSource=null;
+
+  function activeVoice(){ return playingVoice || customAudio; }
+  function randomEffective(){
+    return !!state.settings.randomVoice && state.settings.sound === "custom" &&
+      customAudios.length > 1;
+  }
+  function pickRandomVoice(){
+    var pool = customAudios.filter(function(r){ return r.id !== lastVoiceId; });
+    if(!pool.length) pool = customAudios;
+    playingVoice = pool[Math.floor(Math.random() * pool.length)] || null;
+    if(playingVoice){
+      ensureVoiceUrl(playingVoice);
+      lastVoiceId = playingVoice.id;
+    }
+    return playingVoice;
+  }
 
   function ensureAudio(){
     if(!audioCtx){
@@ -1228,9 +1313,27 @@
     if(!customEl){
       customEl = new Audio();
       customEl.loop = true;
+      customEl.addEventListener("ended", function(){
+        if(soundMode === "test"){ stopSound(); return; }
+        if(soundMode === "ring" && randomEffective()){
+          // 1つ終わるたびに、次の音声をランダムに選んで続ける
+          pickRandomVoice();
+          var el = ensureCustomEl();
+          el.loop = false;
+          try{ el.currentTime = 0; }catch(e){}
+          var p = el.play();
+          if(p && p.catch){
+            p.catch(function(){
+              if(soundMode === "ring") fallbackToBell("ring");
+            });
+          }
+          updateRingVoiceLabel();
+          if(typeof updateCustomUI === "function") updateCustomUI();
+        }
+      });
       customEl.preload = "auto";
       customEl.addEventListener("error", function(){
-        if(soundMode && state.settings.sound === "custom" && customAudio){
+        if(soundMode && state.settings.sound === "custom" && activeVoice()){
           fallbackToBell(soundMode);
         }
       });
@@ -1241,7 +1344,11 @@
         customSource.connect(masterGain);
       }catch(e){ customSource = null; }
     }
-    if(customAudio && customEl.src !== customAudio.url) customEl.src = customAudio.url;
+    var voice = activeVoice();
+    if(voice){
+      ensureVoiceUrl(voice);
+      if(customEl.src !== voice.url) customEl.src = voice.url;
+    }
     return customEl;
   }
   function startPattern(){
@@ -1256,10 +1363,14 @@
     showToast("自分の音声を再生できなかったので、ベルで鳴らします。");
     startPattern();
   }
-  function startSound(mode, useFade){
+  function startSound(mode, useFade, forceSelected){
     if(!ensureAudio()) return false;
     stopSound(true);
     soundMode = mode;
+    // ランダム再生：鳴るたびに保存した音声から1つ選ぶ。
+    // 一覧で直接選んで試し聞きしたとき（forceSelected）はその音声を鳴らす。
+    if(!forceSelected && randomEffective()) pickRandomVoice();
+    else playingVoice = null;
     var now = audioCtx.currentTime;
     var target = targetGain();
     masterGain.gain.cancelScheduledValues(now);
@@ -1270,8 +1381,11 @@
     }else{
       masterGain.gain.setValueAtTime(target, now);
     }
-    if(state.settings.sound === "custom" && customAudio && customAudio.url){
+    if(state.settings.sound === "custom" && activeVoice() && activeVoice().url){
+      lastVoiceId = activeVoice().id;
       var el = ensureCustomEl();
+      // 試し聞きは1回だけ最後まで。アラームはループ（ランダム時は終わるたびに次へ）
+      el.loop = (mode === "ring" && !randomEffective());
       el.volume = customSource ? 1 : Math.min(1, target);
       try{ el.currentTime = 0; }catch(e){}
       var p = el.play();
@@ -1299,17 +1413,33 @@
     }
     if(!keepMode){
       soundMode = null;
+      playingVoice = null;
       testBtn.textContent = "試し聞き";
+      if(typeof updateCustomUI === "function") updateCustomUI();
     }
   }
 
-  function startTest(durationMs){
-    if(!startSound("test", false)){
+  function startTest(durationMs, forceSelected){
+    if(!startSound("test", false, forceSelected)){
       showToast("このブラウザでは音を生成できませんでした。");
       return;
     }
     testBtn.textContent = "停止";
-    testTimer = setTimeout(function(){ if(soundMode==="test") stopSound(); }, durationMs || 4500);
+    if(typeof updateCustomUI === "function") updateCustomUI();
+    if(state.settings.sound === "custom" && activeVoice()){
+      // 自分の音声は最後まで再生する（ended で止まる）。
+      // 長さが分かっている場合だけ、念のための上限タイマーを置く。
+      var dur = activeVoice().duration;
+      if(dur && isFinite(dur)){
+        testTimer = setTimeout(function(){
+          if(soundMode === "test") stopSound();
+        }, dur*1000 + 2000);
+      }
+    }else{
+      testTimer = setTimeout(function(){
+        if(soundMode === "test") stopSound();
+      }, durationMs || 4500);
+    }
   }
   testBtn.addEventListener("click", function(){
     if(soundMode === "test"){ stopSound(); return; }
@@ -1400,10 +1530,13 @@
     if(!ev.target.closest || !ev.target.closest(".dd-wrap")) closeAllDropdowns();
   });
   setupDropdown(soundDd, function(value){
-    state.settings.sound = value; saveState();
-    setDropdownValue(soundDd, value);
-    updateCustomUI();
+    var turnedOffRandom = value !== "custom" && !!state.settings.randomVoice;
+    state.settings.sound = value;
+    if(turnedOffRandom) state.settings.randomVoice = false;
+    saveState();
+    syncSettingsUI();
     if(soundMode !== "ring") startTest(2600);
+    if(turnedOffRandom) showToast("音の種類を変えたので、ランダム再生をオフにしました。");
   });
   setupDropdown(fadeDd, function(value){
     state.settings.fadeSec = +value; saveState();
@@ -1426,30 +1559,119 @@
     var s = Math.round(sec);
     return Math.floor(s/60) + ":" + pad(s%60);
   }
+  var lastVoiceSignature = null;
+  function voiceMeta(record){
+    var parts = [];
+    if(soundMode && playingVoice && record.id === playingVoice.id) parts.push("再生中");
+    else if(customAudio && record.id === customAudio.id) parts.push("使用中");
+    var d = fmtDuration(record.duration); if(d) parts.push(d);
+    var z = fmtSize(record.size); if(z) parts.push(z);
+    if(!record.saved) parts.push("このタブだけ");
+    return parts.join(" ・ ");
+  }
   function updateCustomUI(){
-    if(customAudio){
-      customNameEl.textContent = customAudio.name;
-      customNameEl.title = customAudio.name;
-      customClearBtn.hidden = false;
-      customPickBtn.textContent = "ファイルを変更";
-      var meta = [fmtDuration(customAudio.duration), fmtSize(customAudio.size)]
-        .filter(function(x){ return x; }).join(" ・ ");
-      customStatus.textContent = (meta ? meta + " ・ " : "") + (customAudio.saved
-        ? "保存済み（このブラウザ内だけ）。アラームではループ再生されます。"
-        : "保存できなかったため、このタブを開いている間だけ使えます。");
+    var count = customAudios.length;
+    if(count){
+      var unsaved = customAudios.some(function(r){ return !r.saved; });
+      if(state.settings.randomVoice && count > 1 && state.settings.sound === "custom"){
+        customStatus.textContent = count + "個保存中 ・ ランダム再生ON" +
+          (soundMode && playingVoice ? " ・ 再生中：" + playingVoice.name : "") +
+          "。鳴るたびにこの中からランダムに選びます。" +
+          (unsaved ? "保存できなかったものは、このタブを開いている間だけ使えます。" : "");
+      }else if(state.settings.randomVoice && count > 1){
+        customStatus.textContent = count + "個保存中 ・ ランダム再生ON" +
+          "（音の種類を「自分の音声」にすると有効になります）。" +
+          (unsaved ? "保存できなかったものは、このタブを開いている間だけ使えます。" : "");
+      }else if(state.settings.randomVoice){
+        customStatus.textContent = count + "個保存中 ・ ランダム再生ON" +
+          "（音声が2個以上あるとランダムになります）。" +
+          (unsaved ? "保存できなかったものは、このタブを開いている間だけ使えます。" : "");
+      }else{
+        customStatus.textContent = count + "個保存中" +
+          (customAudio ? " ・ 使用中：" + customAudio.name : "") +
+          "。名前を押すとその音声に切り替わります。アラームではループ再生されます。" +
+          (unsaved ? "保存できなかったものは、このタブを開いている間だけ使えます。" : "");
+      }
     }else{
-      customNameEl.textContent = "未設定";
-      customNameEl.title = "";
-      customClearBtn.hidden = true;
-      customPickBtn.textContent = "ファイルを選ぶ";
       customStatus.textContent =
-        "mp3 / wav / ogg / m4a など。ドラッグ＆ドロップも可。ファイルはこのブラウザ内だけに保存されます。";
+        "何個でも保存できます。mp3 / wav / ogg / m4a など。複数まとめて選んだり、ドラッグ＆ドロップしたりもできます。ファイルはこのブラウザ内だけに保存されます。";
     }
-    customOption.disabled = !customAudio;
+    customEmptyEl.hidden = count > 0;
+    customPickBtn.textContent = count ? "＋ 音声を追加" : "＋ 音声を追加する";
+    var playingId = (soundMode === "test" && activeVoice()) ? activeVoice().id : "";
+    var signature = customAudios.map(function(r){
+      return r.id + ":" + (r.saved ? 1 : 0);
+    }).join("|") + "#" + (customAudio ? customAudio.id : "") + "#" + playingId +
+      "#" + (playingVoice ? playingVoice.id : "") + "#" + (soundMode || "");
+    if(signature !== lastVoiceSignature){
+      lastVoiceSignature = signature;
+      customListEl.innerHTML = "";
+      customAudios.forEach(function(record){
+        var li = document.createElement("li");
+        li.className = "voice-item" +
+          (customAudio && record.id === customAudio.id ? " selected" : "") +
+          (playingId && record.id === playingId ? " playing" : "");
+
+        var main = document.createElement("button");
+        main.type = "button";
+        main.className = "voice-main";
+        main.setAttribute("aria-label", record.name + " を使う");
+        main.setAttribute("aria-pressed",
+          customAudio && record.id === customAudio.id ? "true" : "false");
+        var name = document.createElement("span");
+        name.className = "voice-name";
+        name.textContent = record.name;
+        name.title = record.name;
+        var meta = document.createElement("span");
+        meta.className = "voice-meta";
+        meta.textContent = voiceMeta(record);
+        main.appendChild(name); main.appendChild(meta);
+        main.addEventListener("click", function(){ selectVoice(record, false); });
+
+        var play = document.createElement("button");
+        play.type = "button";
+        play.className = "voice-play";
+        var isPlaying = soundMode === "test" && activeVoice() && record.id === activeVoice().id;
+        play.setAttribute("aria-label",
+          record.name + (isPlaying ? " の再生を止める" : " を最後まで試し聞き"));
+        play.innerHTML = isPlaying
+          ? '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>'
+          : '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>';
+        play.addEventListener("click", function(){
+          if(soundMode === "test" && activeVoice() && record.id === activeVoice().id){
+            stopSound(); return;
+          }
+          selectVoice(record, true);
+        });
+
+        var del = document.createElement("button");
+        del.type = "button";
+        del.className = "voice-del";
+        del.setAttribute("aria-label", record.name + " を削除");
+        del.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg>';
+        del.addEventListener("click", function(){ deleteVoice(record); });
+
+        li.appendChild(main); li.appendChild(play); li.appendChild(del);
+        customListEl.appendChild(li);
+      });
+    }
+    customOption.disabled = !count;
     var customLab = customOption.querySelector(".dd-label");
-    if(customLab) customLab.textContent = customAudio ? "自分の音声" : "自分の音声（未設定）";
+    if(customLab) customLab.textContent = count
+      ? "自分の音声（" + count + "個）" : "自分の音声（未設定）";
     setDropdownValue(soundDd, state.settings.sound);
-    customRow.classList.toggle("active", !!customAudio && state.settings.sound === "custom");
+    var randomOn = !!state.settings.randomVoice && state.settings.sound === "custom";
+    soundDd.classList.toggle("random-on", randomOn);
+    if(randomOn){
+      soundDd.querySelector(".dd-val").textContent =
+        count ? "自分の音声（ランダム）" : "自分の音声（未設定）";
+    }
+    soundSelectBtn.setAttribute("aria-label",
+      randomOn ? "音の種類：自分の音声（ランダム再生オン）" : "音の種類");
+    if(soundKindNote) soundKindNote.textContent = randomOn
+      ? "ランダム再生中です。「自分の音声」にチェックが付いています"
+      : "内蔵音か、自分の音声を選べます";
+    customRow.classList.toggle("active", !!count && state.settings.sound === "custom");
   }
   function syncSettingsUI(){
     setDropdownValue(soundDd, state.settings.sound);
@@ -1459,6 +1681,7 @@
     fadeSelectBtn.disabled = !state.settings.fade;
     setDropdownValue(snoozeDd, state.settings.snoozeMin);
     wakeToggle.checked = !!state.settings.wakeLock;
+    randomToggle.checked = !!state.settings.randomVoice;
     snoozeBtn.textContent = "スヌーズ（" + state.settings.snoozeMin + "分）";
     updateCustomUI();
   }
@@ -1608,6 +1831,21 @@
   fadeToggle.addEventListener("change", function(){
     state.settings.fade = fadeToggle.checked; saveState(); syncSettingsUI();
   });
+  randomToggle.addEventListener("change", function(){
+    state.settings.randomVoice = randomToggle.checked;
+    if(randomToggle.checked){
+      state.settings.sound = "custom";
+    }
+    saveState(); syncSettingsUI();
+    if(randomToggle.checked){
+      showToast(customAudios.length > 1
+        ? "ランダム再生をオンにしました。鳴るたびに" + customAudios.length + "個の中からランダムに選びます。"
+        : "ランダム再生をオンにしました。音声を2個以上保存するとランダムになります。");
+    }else{
+      showToast("ランダム再生をオフにしました。選んだ音声が鳴ります。");
+    }
+    if(soundMode === "test") startTest();
+  });
 
   /* ---------- 自分の音声（IndexedDBに保存） ---------- */
   var CUSTOM_MAX_BYTES = 50 * 1024 * 1024;
@@ -1633,27 +1871,103 @@
       });
     });
   }
-  function idbGetCustom(){ return idbOp("readonly", function(s){ return s.get("custom"); }); }
+  function idbGetAllCustoms(){
+    return idbOpen().then(function(db){
+      return new Promise(function(resolve, reject){
+        var tx = db.transaction("files", "readonly");
+        var store = tx.objectStore("files");
+        var valuesReq = store.getAll();
+        var keysReq = store.getAllKeys();
+        tx.oncomplete = function(){
+          db.close();
+          var values = valuesReq.result || [], keys = keysReq.result || [];
+          resolve(keys.map(function(key, i){ return { key:key, record:values[i] }; }));
+        };
+        tx.onerror = function(){ db.close(); reject(tx.error); };
+        tx.onabort = function(){ db.close(); reject(tx.error); };
+      });
+    });
+  }
   function idbPutCustom(record){
     return idbOp("readwrite", function(s){
       return s.put({
-        name: record.name, type: record.type, size: record.size,
-        duration: record.duration, blob: record.blob
-      }, "custom");
+        id: record.id, name: record.name, type: record.type, size: record.size,
+        duration: record.duration, createdAt: record.createdAt || 0, blob: record.blob
+      }, "voice:" + record.id);
     });
   }
-  function idbDeleteCustom(){ return idbOp("readwrite", function(s){ return s.delete("custom"); }); }
-
-  function setCustomAudio(record){
-    if(customAudio && customAudio.url) URL.revokeObjectURL(customAudio.url);
-    record.url = URL.createObjectURL(record.blob);
-    customAudio = record;
-    if(customEl) customEl.src = record.url;
+  function idbDeleteCustom(id){
+    return idbOp("readwrite", function(s){ return s.delete("voice:" + id); });
   }
-  function clearCustomAudio(){
-    if(customAudio && customAudio.url) URL.revokeObjectURL(customAudio.url);
+  function idbDeleteLegacy(){
+    return idbOp("readwrite", function(s){ return s.delete("custom"); });
+  }
+
+  function newVoiceId(){
+    return "v" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  }
+  function ensureVoiceUrl(record){
+    if(!record.url) record.url = URL.createObjectURL(record.blob);
+    return record;
+  }
+  // settings.customId の音声を「今使うもの」に合わせる。無ければ先頭を使う。
+  function syncSelectedCustom(){
     customAudio = null;
-    if(customEl){ customEl.pause(); customEl.removeAttribute("src"); customEl.load(); }
+    for(var i=0;i<customAudios.length;i++){
+      if(customAudios[i].id === state.settings.customId) customAudio = customAudios[i];
+    }
+    if(!customAudio) customAudio = customAudios[0] || null;
+    state.settings.customId = customAudio ? customAudio.id : null;
+    if(playingVoice && customAudios.indexOf(playingVoice) < 0) playingVoice = null;
+    if(customEl){
+      if(customAudio){
+        ensureVoiceUrl(customAudio);
+        if(customEl.src !== customAudio.url) customEl.src = customAudio.url;
+      }else{
+        customEl.pause();
+        customEl.removeAttribute("src");
+        customEl.load();
+      }
+    }
+  }
+  function selectVoice(record, preview){
+    state.settings.customId = record.id;
+    state.settings.sound = "custom";
+    saveState();
+    syncSelectedCustom();
+    syncSettingsUI();
+    // 一覧で直接選んだ音声は、ランダム再生中でもその音声を試し聞きする
+    if((preview || soundMode === "test") && soundMode !== "ring") startTest(null, true);
+  }
+  function deleteVoice(record){
+    var index = customAudios.indexOf(record);
+    if(index < 0) return;
+    var wasSelected = (customAudio && customAudio.id === record.id) ||
+      (playingVoice && playingVoice.id === record.id);
+    if(wasSelected && soundMode === "test") stopSound();
+    customAudios.splice(index, 1);
+    if(record.url){ URL.revokeObjectURL(record.url); record.url = null; }
+    if(!customAudios.length && state.settings.sound === "custom" &&
+       !state.settings.randomVoice){
+      state.settings.sound = "bell";
+    }
+    syncSelectedCustom();
+    saveState(); syncSettingsUI();
+    idbDeleteCustom(record.id).catch(function(){});
+    showToast("「" + record.name + "」を削除しました。" +
+      (customAudios.length ? "残り" + customAudios.length + "個あります。" : "内蔵音に戻ります。"),
+      "元に戻す", function(){
+        idbPutCustom(record).then(function(){ record.saved = true; })
+          .catch(function(){ record.saved = false; })
+          .then(function(){
+            ensureVoiceUrl(record);
+            customAudios.splice(Math.min(index, customAudios.length), 0, record);
+            state.settings.customId = record.id;
+            state.settings.sound = "custom";
+            syncSelectedCustom();
+            saveState(); syncSettingsUI();
+          });
+      });
   }
   function probeAudio(file){
     return new Promise(function(resolve, reject){
@@ -1674,64 +1988,73 @@
       a.src = url;
     });
   }
-  function handleCustomFile(file){
-    if(!file) return;
+  function addOneVoiceFile(file, order){
     var looksAudio = (file.type && file.type.indexOf("audio/") === 0) ||
       /\.(mp3|wav|ogg|oga|m4a|aac|flac|webm|opus)$/i.test(file.name || "");
-    if(!looksAudio){
-      showToast("音声ファイルを選んでください（mp3 / wav / ogg / m4a など）。");
-      return;
-    }
+    if(!looksAudio) return Promise.resolve({ ok:false, name:file.name, reason:"音声ファイルではありません" });
     if(file.size > CUSTOM_MAX_BYTES){
-      showToast("ファイルが大きすぎます（50MBまで）。");
-      customStatus.textContent = "ファイルが大きすぎます（50MBまで）。短い音声で試してください。";
-      return;
+      return Promise.resolve({ ok:false, name:file.name, reason:"50MBを超えています" });
     }
-    probeAudio(file).then(function(duration){
+    return probeAudio(file).then(function(duration){
       var record = {
-        name: file.name, type: file.type, size: file.size,
-        duration: duration, blob: file, saved: false
+        id: newVoiceId(), name: file.name, type: file.type, size: file.size,
+        duration: duration, blob: file, saved: false,
+        createdAt: Date.now() + order
       };
       return idbPutCustom(record).then(function(){
         record.saved = true;
       }).catch(function(){
         record.saved = false;
       }).then(function(){
-        setCustomAudio(record);
-        state.settings.sound = "custom";
-        saveState(); syncSettingsUI();
-        showToast("自分の音声を設定しました。「試し聞き」で確認できます。");
-        if(soundMode === "test") startTest();
+        ensureVoiceUrl(record);
+        customAudios.push(record);
+        return { ok:true, record:record };
       });
     }).catch(function(){
-      showToast("この形式はこのブラウザで再生できませんでした。mp3 / wav / ogg / m4a などで試してください。");
-      customStatus.textContent =
-        "その形式はこのブラウザで再生できませんでした。mp3 / wav / ogg / m4a などで試してください。";
+      return { ok:false, name:file.name, reason:"このブラウザで再生できません" };
+    });
+  }
+  function handleCustomFiles(fileList){
+    var files = Array.prototype.slice.call(fileList || []);
+    if(!files.length) return;
+    customStatus.textContent = files.length + "個の音声を保存しています…";
+    var added = [], failed = [];
+    var chain = Promise.resolve();
+    files.forEach(function(file, i){
+      chain = chain.then(function(){
+        return addOneVoiceFile(file, i).then(function(result){
+          if(result.ok) added.push(result.record);
+          else failed.push(result);
+        });
+      });
+    });
+    chain.then(function(){
+      if(added.length){
+        // 最後に追加したものを今使う音声にする
+        state.settings.customId = added[added.length - 1].id;
+        state.settings.sound = "custom";
+        syncSelectedCustom();
+        saveState();
+      }
+      syncSettingsUI();
+      if(added.length && !failed.length){
+        showToast(added.length + "個の音声を保存しました（全部で" +
+          customAudios.length + "個）。「試し聞き」で確認できます。");
+        if(soundMode === "test") startTest(null, true);
+      }else if(added.length){
+        showToast(added.length + "個保存しました。" + failed.length +
+          "個は保存できませんでした（" + failed[0].name + "：" + failed[0].reason + "）。");
+      }else{
+        showToast("保存できませんでした（" + failed[0].name + "：" + failed[0].reason +
+          "）。mp3 / wav / ogg / m4a などで試してください。");
+      }
     });
   }
   customPickBtn.addEventListener("click", function(){ customFileInput.click(); });
   customFileInput.addEventListener("change", function(){
-    var file = customFileInput.files && customFileInput.files[0];
+    var files = customFileInput.files;
+    handleCustomFiles(files);
     customFileInput.value = "";
-    handleCustomFile(file);
-  });
-  customClearBtn.addEventListener("click", function(){
-    if(!customAudio) return;
-    var removed = customAudio;
-    if(soundMode === "test") stopSound();
-    clearCustomAudio();
-    if(state.settings.sound === "custom") state.settings.sound = "bell";
-    saveState(); syncSettingsUI();
-    idbDeleteCustom().catch(function(){});
-    showToast("自分の音声を削除しました。内蔵音に戻ります。", "元に戻す", function(){
-      idbPutCustom(removed).then(function(){ removed.saved = true; })
-        .catch(function(){ removed.saved = false; })
-        .then(function(){
-          setCustomAudio(removed);
-          state.settings.sound = "custom";
-          saveState(); syncSettingsUI();
-        });
-    });
   });
   ["dragenter","dragover"].forEach(function(type){
     customRow.addEventListener(type, function(ev){
@@ -1746,41 +2069,79 @@
     });
   });
   customRow.addEventListener("drop", function(ev){
-    var file = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0];
-    handleCustomFile(file);
+    handleCustomFiles(ev.dataTransfer && ev.dataTransfer.files);
   });
   window.addEventListener("dragover", function(ev){ ev.preventDefault(); });
   window.addEventListener("drop", function(ev){ ev.preventDefault(); });
 
+  function finishLoadCustoms(){
+    if(state.settings.randomVoice && customAudios.length){
+      state.settings.sound = "custom";
+    }else if(!customAudios.length && state.settings.sound === "custom" &&
+             !state.settings.randomVoice){
+      state.settings.sound = "bell";
+    }
+    syncSelectedCustom();
+    saveState();
+    syncSettingsUI();
+  }
   function loadCustomAudio(){
-    function noCustom(){
-      if(state.settings.sound === "custom"){
-        state.settings.sound = "bell";
-        saveState();
-      }
-      syncSettingsUI();
-    }
     function importSeed(){
-      var seedAudio = seedData && seedData.customAudio;
-      if(!seedAudio || !seedAudio.dataUrl){ noCustom(); return; }
-      fetch(seedAudio.dataUrl).then(function(r){ return r.blob(); }).then(function(blob){
-        var record = {
-          name: seedAudio.name || "自分の音声", type: seedAudio.type || blob.type,
-          size: blob.size, duration: seedAudio.duration || 0, blob: blob, saved: false
-        };
-        return idbPutCustom(record).then(function(){ record.saved = true; })
-          .catch(function(){})
-          .then(function(){
-            setCustomAudio(record);
-            syncSettingsUI();
-          });
-      }).catch(noCustom);
+      var seedList = [];
+      if(seedData && Array.isArray(seedData.customAudios)) seedList = seedData.customAudios;
+      else if(seedData && seedData.customAudio) seedList = [seedData.customAudio];
+      seedList = seedList.filter(function(a){ return a && a.dataUrl; });
+      if(!seedList.length){ finishLoadCustoms(); return; }
+      var chain = Promise.resolve();
+      seedList.forEach(function(seedAudio, i){
+        chain = chain.then(function(){
+          return fetch(seedAudio.dataUrl).then(function(r){ return r.blob(); })
+            .then(function(blob){
+              var record = {
+                id: seedAudio.id || newVoiceId(),
+                name: seedAudio.name || "自分の音声",
+                type: seedAudio.type || blob.type,
+                size: blob.size, duration: seedAudio.duration || 0,
+                blob: blob, saved: false, createdAt: seedAudio.createdAt || (Date.now() + i)
+              };
+              return idbPutCustom(record).then(function(){ record.saved = true; })
+                .catch(function(){})
+                .then(function(){
+                  ensureVoiceUrl(record);
+                  customAudios.push(record);
+                });
+            }).catch(function(){});
+        });
+      });
+      chain.then(finishLoadCustoms);
     }
-    idbGetCustom().then(function(record){
-      if(record && record.blob){
+    idbGetAllCustoms().then(function(entries){
+      var records = [], legacy = null;
+      entries.forEach(function(entry){
+        var record = entry.record;
+        if(!record || !record.blob) return;
+        if(entry.key === "custom"){ legacy = record; return; }
+        if(String(entry.key).indexOf("voice:") !== 0) return;
+        record.id = record.id || String(entry.key).slice(6);
         record.saved = true;
-        setCustomAudio(record);
-        syncSettingsUI();
+        records.push(record);
+      });
+      records.sort(function(a, b){
+        return (a.createdAt || 0) - (b.createdAt || 0);
+      });
+      customAudios = records.map(ensureVoiceUrl);
+      if(legacy){
+        // 以前の「1個だけ」保存分を引き継ぐ
+        legacy.id = newVoiceId();
+        legacy.createdAt = legacy.createdAt || 0;
+        legacy.saved = true;
+        ensureVoiceUrl(legacy);
+        customAudios.unshift(legacy);
+        idbPutCustom(legacy).then(function(){ return idbDeleteLegacy(); })
+          .catch(function(){});
+        finishLoadCustoms();
+      }else if(customAudios.length){
+        finishLoadCustoms();
       }else{
         importSeed();
       }
@@ -2309,15 +2670,25 @@
   var ringing = null;
   var ringTimeout = null, vibrateTimer = null;
 
+  function updateRingVoiceLabel(){
+    if(!ringing) return;
+    var voice = (state.settings.sound === "custom") ? activeVoice() : null;
+    ringSub.textContent = ringing.baseSub +
+      (voice ? " ・ " + (state.settings.randomVoice && customAudios.length > 1
+        ? "ランダム：" : "自分の音声：") + voice.name : "");
+  }
   function fireAlarm(info){
     ringing = info;
     ringTime.textContent = fmtTime(new Date());
     ringLabel.textContent = info.label || "アラーム";
-    ringSub.textContent = (info.isSnooze ? "スヌーズ ・ " : "") +
+    ringing.baseSub = (info.isSnooze ? "スヌーズ ・ " : "") +
       (REPEAT_LABEL[info.repeat] || "") +
       (state.settings.fade ? " ・ 音は少しずつ大きくなります" : "");
+    ringSub.textContent = ringing.baseSub;
     ringingEl.classList.add("show");
     startSound("ring", true);
+    updateRingVoiceLabel();
+    updateCustomUI();
     if(navigator.vibrate){
       navigator.vibrate([400,200,400,200,400]);
       vibrateTimer = setInterval(function(){ navigator.vibrate([400,200,400]); }, 3000);
@@ -2611,12 +2982,13 @@
   /* ---------- HTML書き出し ---------- */
   exportBtn.addEventListener("click", function(){
     var seed = { alarms: state.alarms, settings: state.settings };
-    var audioIncluded = !customAudio;
+    var audioIncluded = true;
     function finish(){
       var clone = document.documentElement.cloneNode(true);
       var r = clone.querySelector("#ringing"); if(r) r.classList.remove("show");
       var t = clone.querySelector("#toast"); if(t) t.classList.remove("show");
       var list = clone.querySelector("#alarmList"); if(list) list.innerHTML = "";
+      var vlist = clone.querySelector("#customList"); if(vlist) vlist.innerHTML = "";
       var title = clone.querySelector("title"); if(title) title.textContent = "目覚まし時計";
       var bar = clone.querySelector("#secBar"); if(bar) bar.style.width = "0%";
       var btrack = clone.querySelector("#secBarTrack");
@@ -2666,23 +3038,43 @@
       setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
       showToast(audioIncluded
         ? "目覚まし時計.html をダウンロードしました。オフラインで開けます。"
-        : "ダウンロードしました。音声が大きいためHTMLには含めていません。");
+        : "ダウンロードしました。大きい音声はHTMLに含めていません。");
     }
-    if(customAudio && customAudio.blob && customAudio.blob.size <= 12*1024*1024){
-      var reader = new FileReader();
-      reader.onload = function(){
-        seed.customAudio = {
-          name: customAudio.name, type: customAudio.type,
-          duration: customAudio.duration, dataUrl: reader.result
-        };
-        audioIncluded = true;
-        finish();
-      };
-      reader.onerror = function(){ finish(); };
-      reader.readAsDataURL(customAudio.blob);
-    }else{
-      finish();
-    }
+    var EXPORT_AUDIO_MAX = 12*1024*1024;
+    var ordered = customAudios.slice().sort(function(a, b){
+      var as = customAudio && a.id === customAudio.id ? 0 : 1;
+      var bs = customAudio && b.id === customAudio.id ? 0 : 1;
+      return as - bs;
+    });
+    var included = [], total = 0;
+    ordered.forEach(function(record){
+      if(record.blob && total + record.blob.size <= EXPORT_AUDIO_MAX){
+        included.push(record);
+        total += record.blob.size;
+      }
+    });
+    audioIncluded = included.length === customAudios.length;
+    if(!included.length){ finish(); return; }
+    seed.customAudios = [];
+    var chain = Promise.resolve();
+    included.forEach(function(record){
+      chain = chain.then(function(){
+        return new Promise(function(resolve){
+          var reader = new FileReader();
+          reader.onload = function(){
+            seed.customAudios.push({
+              id: record.id, name: record.name, type: record.type,
+              duration: record.duration, createdAt: record.createdAt || 0,
+              dataUrl: reader.result
+            });
+            resolve();
+          };
+          reader.onerror = function(){ audioIncluded = false; resolve(); };
+          reader.readAsDataURL(record.blob);
+        });
+      });
+    });
+    chain.then(finish);
   });
 
   /* ---------- 初期化 ---------- */
