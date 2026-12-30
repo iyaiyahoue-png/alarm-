@@ -305,6 +305,34 @@
   }
   .empty small{font-weight:500;color:var(--mid);font-size:.95rem}
 
+  .sleep-status{
+    margin-top:14px;display:flex;align-items:center;gap:10px;
+    background:var(--panel);border:1px solid var(--line);border-radius:999px;
+    padding:11px 20px;color:var(--ink-2);font-size:.92rem;font-weight:700;
+  }
+  .sleep-dot{flex:0 0 auto;width:10px;height:10px;border-radius:50%;background:#525252}
+  .sleep-status.on{color:var(--white);border-color:#383838}
+  .sleep-status.on .sleep-dot{background:var(--white);box-shadow:0 0 0 4px rgba(255,255,255,.14)}
+  .sleep-status.warn .sleep-dot{background:transparent;box-shadow:inset 0 0 0 2px #A3A3A3}
+  .sub-status{color:var(--ink-2);font-size:.9rem;font-weight:700}
+  .sub-status:empty{display:none}
+
+  /* 夜間表示：無操作が続いたら画面を暗くする（タップで戻る） */
+  .night-dim{
+    position:fixed;inset:0;z-index:72;display:none;background:rgba(0,0,0,.94);
+    flex-direction:column;align-items:center;justify-content:center;gap:10px;
+    text-align:center;padding:24px;cursor:pointer;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .night-dim.show{display:flex}
+  .night-time{
+    font-family:"Nunito","M PLUS Rounded 1c",system-ui,sans-serif;
+    font-size:clamp(3.4rem,13vw,6.5rem);font-weight:900;line-height:1;
+    color:#2E2E2E;font-variant-numeric:tabular-nums;
+  }
+  .night-next{color:#262626;font-weight:800;font-size:1rem}
+  .night-hint{color:#1F1F1F;font-weight:700;font-size:.85rem;margin-top:18px}
+
   .home-note{
     margin-top:clamp(32px,5vh,48px);color:var(--mid);font-size:.9rem;
     display:flex;gap:9px;align-items:flex-start;
@@ -356,7 +384,7 @@
 
   .vol-slider{
     --vol:50%;
-    flex:1 1 auto;min-width:0;height:56px;padding:0 27px;
+    flex:1 1 auto;min-width:0;height:68px;padding:0 27px;
     display:flex;align-items:center;cursor:pointer;touch-action:pan-y;
     -webkit-tap-highlight-color:transparent;border-radius:999px;
   }
@@ -379,6 +407,16 @@
     transition:background-color .25s var(--ease);
   }
   .vol-ticks i.passed{background:rgba(17,17,17,.38)}
+  .vol-ticks i.major{width:4px;height:20px;border-radius:999px;background:#A3A3A3}
+  .vol-ticks i.major.passed{background:rgba(17,17,17,.6)}
+  .vol-mark100{
+    position:absolute;left:33.333%;top:calc(100% + 7px);z-index:2;pointer-events:none;
+    transform:translateX(-50%);white-space:nowrap;
+    font-family:"Nunito","M PLUS Rounded 1c",system-ui,sans-serif;
+    font-size:.72rem;font-weight:900;color:var(--mid);line-height:1;
+  }
+  .vol-wrap[data-boost="1"] .vol-val{background:var(--white);color:var(--black)}
+  .vol-wrap[data-boost="1"] .vol-mark100{color:var(--ink-2)}
   .vol-knob{
     position:absolute;left:var(--vol);top:50%;z-index:3;pointer-events:none;
     transform:translate(-50%,-50%);
@@ -441,6 +479,10 @@
     color:var(--mid);font-weight:700;font-size:.95rem;
   }
   .voice-empty[hidden]{display:none}
+  .voice-note{color:var(--mid);font-size:.88rem;font-weight:500;line-height:1.65}
+  .voice-note strong{color:var(--ink-2)}
+  .voice-item.broken{border-style:dashed;opacity:.78}
+  .voice-item.broken .voice-meta{color:var(--white);font-weight:700}
   .voice-item{
     display:flex;align-items:center;gap:10px;
     background:var(--panel-3);border:1px solid var(--panel-4);border-radius:24px;
@@ -898,6 +940,10 @@
     <span class="next-chev" aria-hidden="true">一覧<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h5v5M9 20H4v-5M20 4l-6.5 6.5M4 20l6.5-6.5"/></svg></span>
   </button>
 
+  <p class="sleep-status" id="sleepStatus" role="status">
+    <span class="sleep-dot" aria-hidden="true"></span><span id="sleepStatusText">スリープ防止：確認中…</span>
+  </p>
+
   <div class="snooze-box" id="snoozeBox">
     <p id="snoozeText">スヌーズ中</p>
     <button type="button" id="snoozeCancel">スヌーズを取り消す</button>
@@ -932,7 +978,7 @@
 
   <p class="home-note">
     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg>
-    <span><strong>このタブを開いたままにしてください。</strong>タブやブラウザを閉じると鳴りません。</span>
+    <span><strong>このタブを開いたままにしてください。</strong>タブやブラウザを閉じると鳴りません。オンのアラームがある間は画面が消えないようにしますが、蓋を閉じる・手動でスリープ・シャットダウンすると鳴りません。PCをスリープさせるなら、設定の「Windows用スリープ復帰ヘルパー」も使ってください。無操作が90秒続くと画面を暗くします（タップで戻ります）。</span>
   </p>
 </main>
 
@@ -951,13 +997,14 @@
 
   <div class="set-list">
     <div class="set-row custom-row" id="customRow">
-      <div class="lab"><b>自分の音声</b><small id="customStatus" aria-live="polite">何個でも保存できます。mp3 / wav / ogg / m4a など。複数まとめて選んだり、ドラッグ＆ドロップしたりもできます。ファイルはこのブラウザ内だけに保存されます。</small></div>
+      <div class="lab"><b>自分の音声</b><small id="customStatus" aria-live="polite">何個でも保存できます。追加するとこのブラウザの中にコピーして保存するので、元のファイルを消しても残ります。mp3 / wav / ogg / m4a など。複数まとめて選んだり、ドラッグ＆ドロップしたりもできます。</small></div>
       <ul class="voice-list" id="customList" aria-label="保存した自分の音声"></ul>
       <p class="voice-empty" id="customEmpty">まだ保存されていません。下のボタンから音声を追加してください。</p>
       <div class="custom-ctl">
         <button type="button" class="btn-file" id="customPickBtn">＋ 音声を追加</button>
         <input type="file" id="customFileInput" accept="audio/*,.mp3,.wav,.ogg,.m4a,.aac,.flac,.webm" multiple hidden aria-label="自分の音声ファイルを選ぶ（複数可）" />
       </div>
+      <p class="voice-note"><strong>元のファイルをエクスプローラーから消しても、ここに残って鳴ります。</strong>追加した音声はこのブラウザの中にコピーして保存しています。ただし、ダウンロードしたHTMLファイルを直接開いた場合と、このサイトで開いた場合は保存場所が別々なので、片方で入れた音声はもう片方には出てきません。</p>
       <div class="random-row">
         <div class="lab"><b>ランダム再生</b><small>アラームが鳴るたび、保存した自分の音声からランダムに選びます。鳴っている間は、1つ終わるたびに次の音声へランダムに切り替わります（同じ音声は続きません）。試し聞きもランダムになります。</small></div>
         <label class="switch">
@@ -984,13 +1031,14 @@
     </div>
 
     <div class="set-row">
-      <div class="lab"><b>音量</b><small>イヤホンでは小さめから試してください</small></div>
+      <div class="lab"><b>音量</b><small>100%が今までの最大です。そこから先はブーストで、最大300%まで上げられます。イヤホンでは小さめから試してください</small></div>
       <div class="vol-wrap" id="volWrap" data-level="2">
         <span class="vol-ic vol-ic-min" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6.5 9H3v6h3.5L11 19z"/><path d="m15.5 9.5 5 5M20.5 9.5l-5 5"/></svg></span>
-        <div class="vol-slider" id="volumeSlider" role="slider" tabindex="0" aria-label="音量" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" aria-valuetext="50%">
+        <div class="vol-slider" id="volumeSlider" role="slider" tabindex="0" aria-label="音量" aria-valuemin="0" aria-valuemax="300" aria-valuenow="50" aria-valuetext="50%">
           <div class="vol-groove" id="volTrack">
             <i class="vol-fill"></i>
-            <span class="vol-ticks" aria-hidden="true"><i style="left:10%"></i><i style="left:20%"></i><i style="left:30%"></i><i style="left:40%"></i><i style="left:50%"></i><i style="left:60%"></i><i style="left:70%"></i><i style="left:80%"></i><i style="left:90%"></i></span>
+            <span class="vol-ticks" aria-hidden="true"><i style="left:16.667%"></i><i class="major" style="left:33.333%"></i><i style="left:50%"></i><i style="left:66.667%"></i><i style="left:83.333%"></i></span>
+            <span class="vol-mark100" aria-hidden="true">100%</span>
             <span class="vol-knob" aria-hidden="true"><span class="vol-knob-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path class="cone" d="M11 5 6.5 9H3v6h3.5L11 19z"/><path class="wv wv1" d="M14.8 9.8a3.4 3.4 0 0 1 0 4.4"/><path class="wv wv2" d="M17.2 7.6a6.6 6.6 0 0 1 0 8.8"/><path class="slash" d="M4 4l16 16"/></svg></span></span>
             <span class="vol-bubble" id="volBubble" aria-hidden="true">50%</span>
           </div>
@@ -1001,7 +1049,7 @@
     </div>
 
     <div class="set-row">
-      <div class="lab"><b>少しずつ大きくする</b><small>鳴り始めは小さく、徐々に設定音量まで上げます</small></div>
+      <div class="lab"><b>少しずつ大きくする</b><small>鳴り始めは小さく、徐々に設定音量（ブースト分まで）上げます</small></div>
       <div class="ctl-row">
         <label class="switch">
           <input type="checkbox" id="fadeToggle" checked aria-label="少しずつ大きくする" />
@@ -1037,15 +1085,20 @@
     </div>
 
     <div class="set-row">
-      <div class="lab"><b>画面を消さない</b><small>このタブを表示中、画面の自動消灯を防ぎます（対応ブラウザのみ）</small></div>
+      <div class="lab"><b>画面を消さない（常時）</b><small>オンのアラームがある間は、自動で画面を消さないようにします。これはアラームがなくても消さないための設定です（対応ブラウザのみ）</small><span class="sub-status" id="wakeStatus" role="status"></span></div>
       <label class="switch">
-        <input type="checkbox" id="wakeToggle" aria-label="画面を消さない" />
+        <input type="checkbox" id="wakeToggle" aria-label="画面を消さない（常時）" />
         <i></i>
       </label>
     </div>
 
     <div class="set-row">
-      <div class="lab"><b>試し聞き</b><small>自分の音声は最後まで再生します。もう一度押すと途中で止まります</small></div>
+      <div class="lab"><b>Windows用スリープ復帰ヘルパー</b><small>次に鳴るアラームの1分前にPCを起こして、このページを開くタスクを登録する .bat ファイルを作ります。ダウンロードしたらダブルクリックしてください。PCがシャットダウン中だったり、蓋が閉じていたりすると起きない場合があります。</small><span class="sub-status" id="helperStatus" aria-live="polite"></span></div>
+      <button type="button" class="btn-export" id="helperBtn">ヘルパー（.bat）をダウンロード</button>
+    </div>
+
+    <div class="set-row">
+      <div class="lab"><b>試し聞き</b><small>設定音量（ブースト分まで）で鳴ります。急に大音量にならないよう、最初だけ短くフェードインします。自分の音声は最後まで再生します。もう一度押すと途中で止まります</small></div>
       <button type="button" class="btn-test" id="testBtn">試し聞き</button>
     </div>
 
@@ -1060,11 +1113,15 @@
   <div class="notes">
     <p>
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg>
-      <span><strong>このタブを開いたままにしてください。</strong>タブやブラウザを閉じると鳴りません。スリープすると鳴らない場合もあります。</span>
+      <span><strong>このタブを開いたままにしてください。</strong>タブやブラウザを閉じると鳴りません。オンのアラームがある間は画面が消えないようにしますが、蓋を閉じる・手動でスリープ・シャットダウンすると、このページだけでは鳴らせません。スリープから復帰したときは、15分以内に過ぎたアラームならすぐに鳴らします。</span>
     </p>
     <p>
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg>
-      <span>開いた直後は音を出せません。寝る前に「試し聞き」を一度押して確認してください。アラームは10分で自動停止します。</span>
+      <span>PCをスリープさせて寝る場合は「Windows用スリープ復帰ヘルパー」を作って実行してください。ヘルパーはPCを起こす補助で、Windows側でウェイクタイマーが無効だと起きません。電源につないで、サインインしたままにしてください。</span>
+    </p>
+    <p>
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg>
+      <span>開いた直後は音を出せない場合があります。寝る前に「試し聞き」を一度押して確認してください。アラームは10分で自動停止します。</span>
     </p>
   </div>
 </section>
@@ -1158,6 +1215,13 @@
   </form>
 </section>
 
+<!-- 夜間表示（無操作で暗くなる。タップで戻る） -->
+<div class="night-dim" id="nightDim" aria-hidden="true">
+  <p class="night-time" id="nightTime">--:--</p>
+  <p class="night-next" id="nightNext"></p>
+  <p class="night-hint">タップで戻る</p>
+</div>
+
 <!-- 鳴動中 -->
 <div class="ringing" id="ringing" role="alertdialog" aria-labelledby="ringLabel" aria-describedby="ringSub">
   <svg class="bell" width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 1 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
@@ -1211,7 +1275,12 @@
     try{ window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){}
   }
   loadState();
-  if(state.snooze && state.snooze.until < Date.now() - 120000){ state.snooze = null; saveState(); }
+  // 音量は0〜300%に拡張した。保存済みの0〜100%は今までと同じ大きさのまま使える。
+  (function(){
+    var vol = +state.settings.volume;
+    state.settings.volume = isFinite(vol)
+      ? Math.max(0, Math.min(300, Math.round(vol))) : 50;
+  })();
 
   /* ---------- DOM ---------- */
   function $(id){ return document.getElementById(id); }
@@ -1238,6 +1307,9 @@
   var volTicks = Array.prototype.slice.call(volTrack.querySelectorAll(".vol-ticks i"));
   var fadeToggle=$("fadeToggle");
   var wakeToggle=$("wakeToggle"), exportBtn=$("exportBtn");
+  var sleepStatus=$("sleepStatus"), sleepStatusText=$("sleepStatusText"),
+      wakeStatus=$("wakeStatus"), helperBtn=$("helperBtn"), helperStatus=$("helperStatus");
+  var nightDim=$("nightDim"), nightTime=$("nightTime"), nightNext=$("nightNext");
   var ringingEl=$("ringing"), ringTime=$("ringTime"), ringLabel=$("ringLabel"), ringSub=$("ringSub");
   var stopBtn=$("stopBtn"), snoozeBtn=$("snoozeBtn");
   var toast=$("toast"), toastText=$("toastText"), toastBtn=$("toastBtn");
@@ -1255,6 +1327,8 @@
       screens[key].classList.toggle("from-left", key === name && !!fromLeft);
     });
     currentScreen = name;
+    hideNightDim();
+    lastActivityAt = Date.now();
     window.scrollTo(0, 0);
     closeAllDropdowns();
     // ホーム以外へ移るときは、開いているアラーム一覧を閉じる
@@ -1332,7 +1406,8 @@
   });
 
   /* ---------- 音（WebAudioで生成） ---------- */
-  var audioCtx=null, masterGain=null, patternTimer=null, testTimer=null;
+  var audioCtx=null, masterGain=null, limiter=null, patternTimer=null, testTimer=null;
+  var audioUnlocked=false; // このタブで操作があったか（ヘルパーが開いた無操作タブとの二重鳴動防止に使う）
   var soundMode=null; // "ring" | "test" | null
   var customAudios=[]; // 保存した自分の音声すべて { id, name, type, size, duration, blob, url, saved, createdAt }
   var customAudio=null; // そのうち今使うもの（settings.customId で選ぶ）
@@ -1341,13 +1416,16 @@
   var customEl=null, customSource=null;
 
   function activeVoice(){ return playingVoice || customAudio; }
+  function usableVoices(){
+    return customAudios.filter(function(r){ return !r.broken; });
+  }
   function randomEffective(){
     return !!state.settings.randomVoice && state.settings.sound === "custom" &&
-      customAudios.length > 1;
+      usableVoices().length > 1;
   }
   function pickRandomVoice(){
-    var pool = customAudios.filter(function(r){ return r.id !== lastVoiceId; });
-    if(!pool.length) pool = customAudios;
+    var pool = usableVoices().filter(function(r){ return r.id !== lastVoiceId; });
+    if(!pool.length) pool = usableVoices();
     playingVoice = pool[Math.floor(Math.random() * pool.length)] || null;
     if(playingVoice){
       ensureVoiceUrl(playingVoice);
@@ -1363,16 +1441,35 @@
       audioCtx = new AC();
       masterGain = audioCtx.createGain();
       masterGain.gain.value = 0;
-      masterGain.connect(audioCtx.destination);
+      // ブースト時の音割れを抑えるリミッター（コンプレッサー）
+      limiter = audioCtx.createDynamicsCompressor();
+      limiter.threshold.value = -4;
+      limiter.knee.value = 4;
+      limiter.ratio.value = 18;
+      limiter.attack.value = 0.002;
+      limiter.release.value = 0.2;
+      masterGain.connect(limiter);
+      limiter.connect(audioCtx.destination);
     }
-    if(audioCtx.state === "suspended") audioCtx.resume();
+    if(audioCtx.state !== "running"){
+      var rp = audioCtx.resume();
+      if(rp && rp.catch) rp.catch(function(){});
+    }
     return true;
   }
-  document.addEventListener("pointerdown", function(){ ensureAudio(); }, { once:true });
+  document.addEventListener("pointerdown", function(){
+    audioUnlocked = true; ensureAudio(); markActivity(true);
+  }, { passive:true });
+  document.addEventListener("keydown", function(){
+    audioUnlocked = true; ensureAudio(); markActivity(true);
+  });
+  document.addEventListener("pointermove", function(){ markActivity(false); }, { passive:true });
+  document.addEventListener("wheel", function(){ markActivity(false); }, { passive:true });
 
   function gainFor(volume){
-    var v = Math.max(0, Math.min(100, volume))/100;
-    return Math.pow(v, 1.5) * 0.85;
+    var v = Math.max(0, Math.min(300, volume));
+    if(v <= 100) return Math.pow(v/100, 1.5) * 0.85; // 100%までは従来どおり
+    return 0.85 * (v/100); // 100%超はブースト。300%で従来最大の3倍
   }
   function targetGain(){ return gainFor(state.settings.volume); }
   function tone(freq, startAt, dur, type, peak){
@@ -1437,6 +1534,7 @@
       });
     }
     if(audioCtx && masterGain && !customSource){
+      // 自分の音声もWebAudioのゲイン経由にする（HTMLAudioElementのvolume上限1.0ではブーストできないため）
       try{
         customSource = audioCtx.createMediaElementSource(customEl);
         customSource.connect(masterGain);
@@ -1476,10 +1574,14 @@
       var start = Math.max(target*0.06, 0.0005);
       masterGain.gain.setValueAtTime(start, now);
       masterGain.gain.exponentialRampToValueAtTime(target, now + state.settings.fadeSec);
+    }else if(mode === "test" && target > 0){
+      // 試し聞きは設定音量まで上げるが、開始直後の急な大音量だけ短いフェードインで避ける
+      masterGain.gain.setValueAtTime(Math.max(target*0.03, 0.0005), now);
+      masterGain.gain.exponentialRampToValueAtTime(target, now + 0.45);
     }else{
       masterGain.gain.setValueAtTime(target, now);
     }
-    if(state.settings.sound === "custom" && activeVoice() && activeVoice().url){
+    if(state.settings.sound === "custom" && activeVoice() && !activeVoice().broken && activeVoice().url){
       lastVoiceId = activeVoice().id;
       var el = ensureCustomEl();
       // 試し聞きは1回だけ最後まで。アラームはループ（ランダム時は終わるたびに次へ）
@@ -1660,45 +1762,56 @@
   var lastVoiceSignature = null;
   function voiceMeta(record){
     var parts = [];
+    if(record.broken){
+      parts.push("再生できません。元のファイルからもう一度追加してください");
+      var zb = fmtSize(record.size); if(zb) parts.push(zb);
+      return parts.join(" ・ ");
+    }
     if(soundMode && playingVoice && record.id === playingVoice.id) parts.push("再生中");
     else if(customAudio && record.id === customAudio.id) parts.push("使用中");
+    parts.push(record.saved ? "保存済み" : "未保存（このタブを閉じると消えます）");
     var d = fmtDuration(record.duration); if(d) parts.push(d);
     var z = fmtSize(record.size); if(z) parts.push(z);
-    if(!record.saved) parts.push("このタブだけ");
     return parts.join(" ・ ");
   }
   function updateCustomUI(){
     var count = customAudios.length;
     if(count){
-      var unsaved = customAudios.some(function(r){ return !r.saved; });
+      var unsaved = customAudios.some(function(r){ return !r.saved && !r.broken; });
+      var savedCount = customAudios.filter(function(r){ return r.saved && !r.broken; }).length;
+      var brokenCount = customAudios.filter(function(r){ return r.broken; }).length;
+      var unsavedCount = count - savedCount - brokenCount;
+      var countLabel = savedCount + "個保存済み" +
+        (unsavedCount ? "・" + unsavedCount + "個未保存" : "") +
+        (brokenCount ? "・" + brokenCount + "個再生不可" : "");
       if(state.settings.randomVoice && count > 1 && state.settings.sound === "custom"){
-        customStatus.textContent = count + "個保存中 ・ ランダム再生ON" +
+        customStatus.textContent = countLabel + " ・ ランダム再生ON" +
           (soundMode && playingVoice ? " ・ 再生中：" + playingVoice.name : "") +
           "。鳴るたびにこの中からランダムに選びます。" +
-          (unsaved ? "保存できなかったものは、このタブを開いている間だけ使えます。" : "");
+          (unsaved ? "保存できなかった音声は未保存で、このタブを閉じると消えます。" : "");
       }else if(state.settings.randomVoice && count > 1){
-        customStatus.textContent = count + "個保存中 ・ ランダム再生ON" +
+        customStatus.textContent = countLabel + " ・ ランダム再生ON" +
           "（音の種類を「自分の音声」にすると有効になります）。" +
-          (unsaved ? "保存できなかったものは、このタブを開いている間だけ使えます。" : "");
+          (unsaved ? "保存できなかった音声は未保存で、このタブを閉じると消えます。" : "");
       }else if(state.settings.randomVoice){
-        customStatus.textContent = count + "個保存中 ・ ランダム再生ON" +
+        customStatus.textContent = countLabel + " ・ ランダム再生ON" +
           "（音声が2個以上あるとランダムになります）。" +
-          (unsaved ? "保存できなかったものは、このタブを開いている間だけ使えます。" : "");
+          (unsaved ? "保存できなかった音声は未保存で、このタブを閉じると消えます。" : "");
       }else{
-        customStatus.textContent = count + "個保存中" +
+        customStatus.textContent = countLabel + "" +
           (customAudio ? " ・ 使用中：" + customAudio.name : "") +
           "。名前を押すとその音声に切り替わります。アラームではループ再生されます。" +
-          (unsaved ? "保存できなかったものは、このタブを開いている間だけ使えます。" : "");
+          (unsaved ? "保存できなかった音声は未保存で、このタブを閉じると消えます。" : "");
       }
     }else{
       customStatus.textContent =
-        "何個でも保存できます。mp3 / wav / ogg / m4a など。複数まとめて選んだり、ドラッグ＆ドロップしたりもできます。ファイルはこのブラウザ内だけに保存されます。";
+        "何個でも保存できます。追加するとこのブラウザの中にコピーして保存するので、元のファイルを消しても残ります。mp3 / wav / ogg / m4a など。複数まとめて選んだり、ドラッグ＆ドロップしたりもできます。";
     }
     customEmptyEl.hidden = count > 0;
     customPickBtn.textContent = count ? "＋ 音声を追加" : "＋ 音声を追加する";
     var playingId = (soundMode === "test" && activeVoice()) ? activeVoice().id : "";
     var signature = customAudios.map(function(r){
-      return r.id + ":" + (r.saved ? 1 : 0);
+      return r.id + ":" + (r.saved ? 1 : 0) + ":" + (r.broken ? 1 : 0);
     }).join("|") + "#" + (customAudio ? customAudio.id : "") + "#" + playingId +
       "#" + (playingVoice ? playingVoice.id : "") + "#" + (soundMode || "");
     if(signature !== lastVoiceSignature){
@@ -1707,6 +1820,7 @@
       customAudios.forEach(function(record){
         var li = document.createElement("li");
         li.className = "voice-item" +
+          (record.broken ? " broken" : "") +
           (customAudio && record.id === customAudio.id ? " selected" : "") +
           (playingId && record.id === playingId ? " playing" : "");
 
@@ -1786,7 +1900,7 @@
   /* ---------- 音量スライダー（自前。クリックでスプリング移動、ドラッグで直追従） ---------- */
   var volDisplay = state.settings.volume;
   var volSpring = null, volBubbleTimer = null;
-  function volLevel(v){ return v <= 0 ? 0 : v <= 33 ? 1 : v <= 66 ? 2 : 3; }
+  function volLevel(v){ return v <= 0 ? 0 : v <= 60 ? 1 : v <= 150 ? 2 : 3; }
   function applyVolumeGain(v){
     if(!soundMode) return;
     if(audioCtx && masterGain){
@@ -1797,14 +1911,15 @@
     if(customEl && !customSource) customEl.volume = Math.min(1, gainFor(v));
   }
   function renderVolume(){
-    var shown = Math.max(0, Math.min(100, volDisplay));
+    var shown = Math.max(0, Math.min(300, volDisplay));
     var rounded = Math.round(shown);
-    volSlider.style.setProperty("--vol", shown + "%");
+    volSlider.style.setProperty("--vol", (shown/3) + "%"); // トラック上の位置（300%で右端）
     volumeVal.textContent = rounded + "%";
     volBubble.textContent = rounded + "%";
     volWrap.setAttribute("data-level", String(volLevel(rounded)));
+    volWrap.setAttribute("data-boost", rounded > 100 ? "1" : "0");
     volTicks.forEach(function(tick, i){
-      tick.classList.toggle("passed", (i + 1) * 10 <= shown);
+      tick.classList.toggle("passed", (i + 1) * 50 <= shown);
     });
     applyVolumeGain(shown);
   }
@@ -1858,7 +1973,7 @@
     requestAnimationFrame(volSpringStep);
   }
   function setVolume(value, animate){
-    var v = Math.max(0, Math.min(100, Math.round(value)));
+    var v = Math.max(0, Math.min(300, Math.round(value)));
     state.settings.volume = v;
     saveState();
     volAria();
@@ -1874,7 +1989,7 @@
     var rect = volTrack.getBoundingClientRect();
     if(!rect.width) return state.settings.volume;
     var ratio = (ev.clientX - rect.left) / rect.width;
-    return Math.max(0, Math.min(100, ratio * 100));
+    return Math.max(0, Math.min(300, ratio * 300));
   }
   var volDrag = null;
   volSlider.addEventListener("pointerdown", function(ev){
@@ -1882,7 +1997,7 @@
     ev.preventDefault();
     ensureAudio();
     var rect = volTrack.getBoundingClientRect();
-    var knobX = rect.left + rect.width * Math.max(0, Math.min(100, volDisplay)) / 100;
+    var knobX = rect.left + rect.width * Math.max(0, Math.min(300, volDisplay)) / 300;
     var nearKnob = Math.abs(ev.clientX - knobX) <= 36;
     volDrag = { id:ev.pointerId, mode:nearKnob ? "drag" : "seek",
                 startX:ev.clientX, startY:ev.clientY };
@@ -1916,10 +2031,10 @@
     var step = ev.shiftKey ? 10 : 1, next = null;
     if(ev.key === "ArrowRight" || ev.key === "ArrowUp") next = state.settings.volume + step;
     else if(ev.key === "ArrowLeft" || ev.key === "ArrowDown") next = state.settings.volume - step;
-    else if(ev.key === "PageUp") next = state.settings.volume + 10;
-    else if(ev.key === "PageDown") next = state.settings.volume - 10;
+    else if(ev.key === "PageUp") next = state.settings.volume + 25;
+    else if(ev.key === "PageDown") next = state.settings.volume - 25;
     else if(ev.key === "Home") next = 0;
-    else if(ev.key === "End") next = 100;
+    else if(ev.key === "End") next = 300;
     if(next === null) return;
     ev.preventDefault();
     ensureAudio();
@@ -1994,6 +2109,9 @@
       }, "voice:" + record.id);
     });
   }
+  function idbGetCustom(id){
+    return idbOp("readonly", function(s){ return s.get("voice:" + id); });
+  }
   function idbDeleteCustom(id){
     return idbOp("readwrite", function(s){ return s.delete("voice:" + id); });
   }
@@ -2008,17 +2126,112 @@
     if(!record.url) record.url = URL.createObjectURL(record.blob);
     return record;
   }
+  // ブラウザに保存データを勝手に消されにくくする（使える環境だけ）
+  function requestPersistentStorage(){
+    try{
+      if(navigator.storage && navigator.storage.persist){
+        var pr = navigator.storage.persist();
+        if(pr && pr.catch) pr.catch(function(){});
+      }
+    }catch(e){}
+  }
+  function readBlobBuffer(blob){
+    if(blob.arrayBuffer) return blob.arrayBuffer();
+    return new Promise(function(resolve, reject){
+      var reader = new FileReader();
+      reader.onload = function(){ resolve(reader.result); };
+      reader.onerror = function(){ reject(reader.error || new Error("read failed")); };
+      reader.readAsArrayBuffer(blob);
+    });
+  }
+  // 元ファイルへの参照ではなく、バイト列そのものを複製したBlobを作る。
+  // FileオブジェクトをそのままIndexedDBに入れると、ブラウザによっては
+  // 元ファイルへの参照だけが保存され、エクスプローラーで元を消すと
+  // 保存したはずの音声まで再生できなくなるため、必ずここを通す。
+  function copyBlobBytes(blob, type){
+    return readBlobBuffer(blob).then(function(buf){
+      if(buf.byteLength !== blob.size) throw new Error("size mismatch");
+      return new Blob([buf], { type: type || blob.type || "audio/mpeg" });
+    });
+  }
+  // 複製 -> IndexedDBへ保存 -> 読み戻して確認、まで終わって初めて「保存済み」にする。
+  // 再生に使うBlobも読み戻したものに差し替えるので、元のファイルには一切依存しない。
+  function saveVoiceRecord(record){
+    record.saved = false;
+    record.copied = false;
+    return copyBlobBytes(record.blob, record.type).then(function(copied){
+      record.blob = copied;
+      record.size = copied.size;
+      record.copied = true;
+      return idbPutCustom(record);
+    }).then(function(){
+      return idbGetCustom(record.id);
+    }).then(function(stored){
+      if(!stored || !stored.blob || stored.blob.size !== record.size){
+        throw new Error("verify failed");
+      }
+      var probe = stored.blob.size
+        ? stored.blob.slice(0, Math.min(1024, stored.blob.size)) : stored.blob;
+      return readBlobBuffer(probe).then(function(buf){
+        if(buf.byteLength !== probe.size) throw new Error("verify failed");
+        record.blob = stored.blob;
+        record.saved = true;
+        record.broken = false;
+        if(record.url){ URL.revokeObjectURL(record.url); record.url = null; }
+        ensureVoiceUrl(record);
+        return record;
+      });
+    });
+  }
+  // 以前の版で保存された音声の移行。File参照のまま残っているものは
+  // 元ファイルが消える前に複製し直し、既に読めないものは消さずに
+  // 「再生できません」として一覧に残す（黙って消えないようにする）。
+  function migrateLoadedRecords(records){
+    var chain = Promise.resolve();
+    records.forEach(function(record){
+      chain = chain.then(function(){
+        var blob = record.blob;
+        var isFileRef = !!blob &&
+          ((typeof File !== "undefined" && blob instanceof File) ||
+           typeof blob.name === "string");
+        if(isFileRef){
+          return saveVoiceRecord(record).catch(function(){
+            record.saved = false;
+            if(!record.copied) record.broken = true;
+          });
+        }
+        if(!blob || !blob.size){
+          record.broken = true; record.saved = false;
+          return undefined;
+        }
+        var probe = blob.slice(0, Math.min(1024, blob.size));
+        return readBlobBuffer(probe).then(function(buf){
+          if(buf.byteLength !== probe.size) throw new Error("unreadable");
+          record.saved = true; record.broken = false;
+        }).catch(function(){
+          record.broken = true; record.saved = false;
+        });
+      });
+    });
+    return chain.then(function(){
+      records.forEach(function(r){ if(!r.broken) ensureVoiceUrl(r); });
+    });
+  }
   // settings.customId の音声を「今使うもの」に合わせる。無ければ先頭を使う。
   function syncSelectedCustom(){
     customAudio = null;
     for(var i=0;i<customAudios.length;i++){
       if(customAudios[i].id === state.settings.customId) customAudio = customAudios[i];
     }
-    if(!customAudio) customAudio = customAudios[0] || null;
+    if(!customAudio || customAudio.broken){
+      var usable = usableVoices()[0] || null;
+      if(usable) customAudio = usable;
+      else if(!customAudio) customAudio = customAudios[0] || null;
+    }
     state.settings.customId = customAudio ? customAudio.id : null;
     if(playingVoice && customAudios.indexOf(playingVoice) < 0) playingVoice = null;
     if(customEl){
-      if(customAudio){
+      if(customAudio && !customAudio.broken){
         ensureVoiceUrl(customAudio);
         if(customEl.src !== customAudio.url) customEl.src = customAudio.url;
       }else{
@@ -2029,6 +2242,10 @@
     }
   }
   function selectVoice(record, preview){
+    if(record.broken){
+      showToast("「" + record.name + "」は再生できません。元のファイルからもう一度追加してください。");
+      return;
+    }
     state.settings.customId = record.id;
     state.settings.sound = "custom";
     saveState();
@@ -2055,8 +2272,12 @@
     showToast("「" + record.name + "」を削除しました。" +
       (customAudios.length ? "残り" + customAudios.length + "個あります。" : "内蔵音に戻ります。"),
       "元に戻す", function(){
-        idbPutCustom(record).then(function(){ record.saved = true; })
-          .catch(function(){ record.saved = false; })
+        saveVoiceRecord(record).catch(function(){
+            record.saved = false;
+            if(!record.broken){
+              showToast("元に戻しましたが、ブラウザへの保存に失敗しました。未保存のため、このタブを閉じると消えます。");
+            }
+          })
           .then(function(){
             ensureVoiceUrl(record);
             customAudios.splice(Math.min(index, customAudios.length), 0, record);
@@ -2096,17 +2317,22 @@
     return probeAudio(file).then(function(duration){
       var record = {
         id: newVoiceId(), name: file.name, type: file.type, size: file.size,
-        duration: duration, blob: file, saved: false,
+        duration: duration, blob: file, saved: false, copied: false, broken: false,
         createdAt: Date.now() + order
       };
-      return idbPutCustom(record).then(function(){
-        record.saved = true;
-      }).catch(function(){
-        record.saved = false;
-      }).then(function(){
-        ensureVoiceUrl(record);
+      // 元ファイルの複製をブラウザ内に保存し、読み戻して確認できたものだけ
+      // 「保存済み」にする。保存に失敗したものは未保存として明示して残す。
+      return saveVoiceRecord(record).then(function(){
         customAudios.push(record);
         return { ok:true, record:record };
+      }).catch(function(){
+        if(!record.copied){
+          return { ok:false, name:file.name, reason:"ファイルを読み取れませんでした" };
+        }
+        record.saved = false;
+        ensureVoiceUrl(record);
+        customAudios.push(record);
+        return { ok:true, record:record, unsaved:true };
       });
     }).catch(function(){
       return { ok:false, name:file.name, reason:"このブラウザで再生できません" };
@@ -2115,6 +2341,7 @@
   function handleCustomFiles(fileList){
     var files = Array.prototype.slice.call(fileList || []);
     if(!files.length) return;
+    requestPersistentStorage();
     customStatus.textContent = files.length + "個の音声を保存しています…";
     var added = [], failed = [];
     var chain = Promise.resolve();
@@ -2135,9 +2362,14 @@
         saveState();
       }
       syncSettingsUI();
-      if(added.length && !failed.length){
-        showToast(added.length + "個の音声を保存しました（全部で" +
-          customAudios.length + "個）。「試し聞き」で確認できます。");
+      var unsavedCount = added.filter(function(r){ return !r.saved; }).length;
+      if(added.length && unsavedCount){
+        showToast(added.length + "個追加しましたが、" + unsavedCount +
+          "個はブラウザに保存できませんでした。未保存の音声はこのタブを閉じると消えます。" +
+          "ブラウザの保存容量や設定を確認してください。");
+      }else if(added.length && !failed.length){
+        showToast(added.length + "個の音声をブラウザに保存しました（全部で" +
+          customAudios.length + "個）。元のファイルを消しても残ります。「試し聞き」で確認できます。");
         if(soundMode === "test") startTest(null, true);
       }else if(added.length){
         showToast(added.length + "個保存しました。" + failed.length +
@@ -2173,15 +2405,21 @@
   window.addEventListener("drop", function(ev){ ev.preventDefault(); });
 
   function finishLoadCustoms(){
-    if(state.settings.randomVoice && customAudios.length){
+    var usable = usableVoices().length;
+    if(state.settings.randomVoice && usable){
       state.settings.sound = "custom";
-    }else if(!customAudios.length && state.settings.sound === "custom" &&
+    }else if(!usable && state.settings.sound === "custom" &&
              !state.settings.randomVoice){
       state.settings.sound = "bell";
     }
     syncSelectedCustom();
     saveState();
     syncSettingsUI();
+    var brokenCount = customAudios.length - usable;
+    if(brokenCount){
+      showToast("保存していた音声" + brokenCount +
+        "個が再生できませんでした。設定の「自分の音声」から、元のファイルでもう一度追加してください。");
+    }
   }
   function loadCustomAudio(){
     function importSeed(){
@@ -2202,10 +2440,12 @@
                 size: blob.size, duration: seedAudio.duration || 0,
                 blob: blob, saved: false, createdAt: seedAudio.createdAt || (Date.now() + i)
               };
-              return idbPutCustom(record).then(function(){ record.saved = true; })
-                .catch(function(){})
+              return saveVoiceRecord(record).catch(function(){
+                  record.saved = false;
+                  if(!record.copied) record.broken = true;
+                })
                 .then(function(){
-                  ensureVoiceUrl(record);
+                  if(!record.broken) ensureVoiceUrl(record);
                   customAudios.push(record);
                 });
             }).catch(function(){});
@@ -2227,47 +2467,297 @@
       records.sort(function(a, b){
         return (a.createdAt || 0) - (b.createdAt || 0);
       });
-      customAudios = records.map(ensureVoiceUrl);
+      customAudios = records;
       if(legacy){
         // 以前の「1個だけ」保存分を引き継ぐ
         legacy.id = newVoiceId();
         legacy.createdAt = legacy.createdAt || 0;
-        legacy.saved = true;
-        ensureVoiceUrl(legacy);
         customAudios.unshift(legacy);
-        idbPutCustom(legacy).then(function(){ return idbDeleteLegacy(); })
-          .catch(function(){});
-        finishLoadCustoms();
-      }else if(customAudios.length){
-        finishLoadCustoms();
+      }
+      if(customAudios.length){
+        // 旧版の保存分（元ファイル参照のままのもの）を複製し直してから表示する
+        migrateLoadedRecords(customAudios).then(function(){
+          if(legacy && legacy.saved){
+            idbDeleteLegacy().catch(function(){});
+          }
+          finishLoadCustoms();
+        });
       }else{
         importSeed();
       }
     }).catch(importSeed);
   }
 
-  /* ---------- 画面を消さない（Wake Lock） ---------- */
-  var wakeLockObj = null;
-  function applyWakeLock(){
-    if(state.settings.wakeLock && "wakeLock" in navigator && document.visibilityState === "visible"){
-      navigator.wakeLock.request("screen").then(function(lock){
-        wakeLockObj = lock;
-        lock.addEventListener("release", function(){ wakeLockObj = null; });
-      }).catch(function(){});
+  /* ---------- スリープ防止（Wake Lock）＋夜間表示 ---------- */
+  var wakeLockObj = null, wakeLockPending = false,
+      wakeLockError = false, wakeLockRetryAfter = 0;
+  var lastActivityAt = Date.now(), nightDimOn = false;
+  var NIGHT_DIM_AFTER_MS = 90000;
+
+  function shouldHoldWakeLock(){
+    if(state.settings.wakeLock || state.snooze) return true;
+    return state.alarms.some(function(a){ return a.enabled; });
+  }
+  var lastSleepStatusText = "";
+  function updateSleepStatus(){
+    var text, cls;
+    if(!("wakeLock" in navigator)){
+      text = "スリープ防止：このブラウザでは使えません（PCのスリープ設定を切ってください）";
+      cls = "sleep-status warn";
     }else if(wakeLockObj){
-      wakeLockObj.release().catch(function(){});
-      wakeLockObj = null;
+      text = "スリープ防止：オン（画面を消さないようにしています）";
+      cls = "sleep-status on";
+    }else if(shouldHoldWakeLock() && document.visibilityState !== "visible"){
+      text = "スリープ防止：一時停止中（このタブを表示すると再開します）";
+      cls = "sleep-status warn";
+    }else if(shouldHoldWakeLock() && wakeLockError){
+      text = "スリープ防止：取得できませんでした（このタブを表示したままにしてください）";
+      cls = "sleep-status warn";
+    }else if(shouldHoldWakeLock()){
+      text = "スリープ防止：準備中…";
+      cls = "sleep-status";
+    }else{
+      text = "スリープ防止：オフ（アラームをオンにすると自動でオンになります）";
+      cls = "sleep-status";
     }
+    if(text !== lastSleepStatusText){
+      lastSleepStatusText = text;
+      sleepStatusText.textContent = text;
+      sleepStatus.className = cls;
+      if(wakeStatus) wakeStatus.textContent = text;
+    }
+  }
+  function applyWakeLock(){
+    if(!shouldHoldWakeLock()){
+      wakeLockError = false;
+      if(wakeLockObj){
+        var held = wakeLockObj; wakeLockObj = null;
+        held.release().catch(function(){});
+      }
+      updateSleepStatus();
+      return;
+    }
+    if(!("wakeLock" in navigator) || wakeLockObj || wakeLockPending ||
+       document.visibilityState !== "visible" || Date.now() < wakeLockRetryAfter){
+      updateSleepStatus();
+      return;
+    }
+    wakeLockPending = true;
+    navigator.wakeLock.request("screen").then(function(lock){
+      wakeLockPending = false;
+      if(!shouldHoldWakeLock() || document.visibilityState !== "visible"){
+        lock.release().catch(function(){});
+        updateSleepStatus();
+        return;
+      }
+      wakeLockObj = lock;
+      wakeLockError = false;
+      lock.addEventListener("release", function(){
+        if(wakeLockObj === lock) wakeLockObj = null;
+        // 意図せず外れたら少し待って再取得する（非表示中は表示に戻ったとき）
+        if(shouldHoldWakeLock() && document.visibilityState === "visible"){
+          wakeLockRetryAfter = Date.now() + 1500;
+          setTimeout(applyWakeLock, 1600);
+        }
+        updateSleepStatus();
+      });
+      updateSleepStatus();
+    }).catch(function(){
+      wakeLockPending = false;
+      wakeLockError = true;
+      wakeLockRetryAfter = Date.now() + 30000; // 失敗時は30秒あけて再試行
+      updateSleepStatus();
+    });
+    updateSleepStatus();
   }
   wakeToggle.addEventListener("change", function(){
     state.settings.wakeLock = wakeToggle.checked; saveState();
     if(wakeToggle.checked && !("wakeLock" in navigator)){
-      showToast("このブラウザは「画面を消さない」に対応していません。");
+      showToast("このブラウザは「画面を消さない」に対応していません。PCのスリープ設定を切ってください。");
     }
+    wakeLockRetryAfter = 0; wakeLockError = false;
     applyWakeLock();
   });
   document.addEventListener("visibilitychange", function(){
-    if(document.visibilityState === "visible"){ applyWakeLock(); tick(); }
+    if(document.visibilityState === "visible"){
+      // スリープ復帰・タブ再表示：Wake Lockを取り直し、過ぎたアラームも救済する
+      wakeLockRetryAfter = 0;
+      lastActivityAt = Date.now();
+      applyWakeLock();
+      tick();
+    }else{
+      hideNightDim();
+      updateSleepStatus();
+    }
+  });
+  window.addEventListener("focus", function(){ applyWakeLock(); tick(); });
+  window.addEventListener("pageshow", function(){ applyWakeLock(); tick(); });
+
+  /* 夜間表示：アラーム待ちで無操作が続いたら暗くする。タップ・キーで戻る */
+  function markActivity(undim){
+    var now = Date.now();
+    if(!undim && now - lastActivityAt < 1000) return;
+    lastActivityAt = now;
+    if(undim) hideNightDim();
+  }
+  function hideNightDim(){
+    if(!nightDimOn) return;
+    nightDimOn = false;
+    nightDim.classList.remove("show");
+  }
+  function updateNightDim(now){
+    if(nightDimOn){
+      nightTime.textContent = fmtTime(now);
+      nightNext.textContent = nextBox.classList.contains("none")
+        ? "" : ("次のアラーム " + nextMain.textContent);
+      return;
+    }
+    if(shouldHoldWakeLock() && currentScreen === "home" && !ringing &&
+       document.visibilityState === "visible" &&
+       now.getTime() - lastActivityAt >= NIGHT_DIM_AFTER_MS){
+      nightDimOn = true;
+      nightTime.textContent = fmtTime(now);
+      nightNext.textContent = nextBox.classList.contains("none")
+        ? "" : ("次のアラーム " + nextMain.textContent);
+      nightDim.classList.add("show");
+    }
+  }
+  nightDim.addEventListener("pointerdown", function(){
+    lastActivityAt = Date.now();
+    hideNightDim();
+  });
+
+  /* ---------- Windows用スリープ復帰ヘルパー（.bat生成） ---------- */
+  function base64Utf16le(str){
+    var bin = "";
+    for(var i=0;i<str.length;i++){
+      var code = str.charCodeAt(i);
+      bin += String.fromCharCode(code & 255, code >> 8);
+    }
+    return window.btoa(bin);
+  }
+  function fmtBatDateTime(d){
+    return d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate()) +
+      " " + pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds());
+  }
+  function helperTarget(){
+    if(window.location.protocol === "file:"){
+      var path = window.location.pathname || "";
+      try{ path = decodeURIComponent(path); }catch(e){}
+      if(window.location.hostname){
+        return "\\\\" + window.location.hostname + path.replace(/\//g, "\\");
+      }
+      return path.replace(/^\//, "").replace(/\//g, "\\");
+    }
+    // クエリやハッシュは含めない（余計な情報をファイルに残さない）
+    return window.location.origin + window.location.pathname;
+  }
+  function buildHelperBat(alarmDate, wakeDate, target){
+    var ps = "$ErrorActionPreference='Stop'; " +
+      "$target=[Text.Encoding]::Unicode.GetString([Convert]::FromBase64String('" +
+        base64Utf16le(target) + "')); " +
+      "$when=[datetime]::ParseExact('" + fmtBatDateTime(wakeDate) +
+        "','yyyy-MM-dd HH:mm:ss',$null); " +
+      "$q=[char]34; " +
+      "$action=New-ScheduledTaskAction -Execute 'cmd.exe' " +
+        "-Argument ('/c start ' + $q + $q + ' ' + $q + $target + $q); " +
+      "$trigger=New-ScheduledTaskTrigger -Once -At $when; " +
+      "$settings=New-ScheduledTaskSettingsSet -WakeToRun -AllowStartIfOnBatteries " +
+        "-DontStopIfGoingOnBatteries -StartWhenAvailable -MultipleInstances IgnoreNew; " +
+      "Register-ScheduledTask -TaskName 'AlarmClockWake' -Action $action " +
+        "-Trigger $trigger -Settings $settings " +
+        "-Description 'Wake this PC for the alarm clock' -Force | Out-Null; " +
+      "$task=Get-ScheduledTask -TaskName 'AlarmClockWake'; " +
+      "if(-not $task.Settings.WakeToRun){ throw 'WakeToRun is not enabled.' }; " +
+      "Write-Host 'Task registered. WakeToRun: True'";
+    var lines = [
+      "@echo off",
+      "setlocal",
+      "title Alarm Clock Wake Helper",
+      "echo ========================================",
+      "echo  Alarm Clock Wake Helper",
+      "echo ========================================",
+      "echo.",
+      "echo Registering a Windows task to wake this PC at:",
+      "echo   " + fmtBatDateTime(wakeDate),
+      "echo Alarm time:",
+      "echo   " + fmtBatDateTime(alarmDate),
+      "echo.",
+      "powershell -NoProfile -ExecutionPolicy Bypass -Command \"" + ps + "\"",
+      "if errorlevel 1 (",
+      "  echo.",
+      "  echo [ERROR] Could not register the task.",
+      "  echo Try right-clicking this file and choosing Run as administrator.",
+      "  echo.",
+      "  pause",
+      "  exit /b 1",
+      ")",
+      "echo.",
+      "echo Done. This PC is set to wake up before the alarm",
+      "echo and open the alarm clock page.",
+      "echo.",
+      "echo IMPORTANT:",
+      "echo  - Keep this PC plugged in and signed in.",
+      "echo  - Keep the alarm clock tab open in your browser.",
+      "echo  - Enable wake timers in Windows power settings:",
+      "echo    Control Panel - Power Options - Change plan settings",
+      "echo    - Change advanced power settings - Sleep - Allow wake timers",
+      "echo    Set it to Enable for both battery and plugged in.",
+      "echo  - If wake timers are disabled, the PC will not wake up.",
+      "echo  - Closing the laptop lid may prevent waking on some PCs.",
+      "echo    Keep the lid open, or check your power settings.",
+      "echo  - This helper cannot wake a PC that is shut down.",
+      "echo.",
+      "pause",
+      "endlocal",
+      ""
+    ];
+    return lines.join("\r\n");
+  }
+  helperBtn.addEventListener("click", function(){
+    var now = new Date();
+    var best = nearestAlarm(now);
+    var targetDate = best ? best.date : null;
+    if(state.snooze){
+      var snoozeDate = new Date(state.snooze.until);
+      if(snoozeDate > now && (!targetDate || snoozeDate < targetDate)){
+        targetDate = snoozeDate;
+      }
+    }
+    if(!targetDate){
+      helperStatus.textContent =
+        "次に鳴るアラームがありません。先にアラームをオンにしてから、もう一度押してください。";
+      showToast("次に鳴るアラームがありません。先にアラームをオンにしてください。");
+      return;
+    }
+    var wakeDate = new Date(targetDate.getTime() - 60000);
+    if(wakeDate.getTime() <= now.getTime() + 10000){
+      if(targetDate.getTime() > now.getTime() + 10000){
+        wakeDate = targetDate; // 1分前を過ぎていたらアラーム時刻そのものに起こす
+      }else{
+        helperStatus.textContent =
+          "アラームの時刻が近すぎます。このタブを開いたままにしてください。";
+        showToast("アラームの時刻が近すぎます。このタブを開いたままにしてください。");
+        return;
+      }
+    }
+    var bat = buildHelperBat(targetDate, wakeDate, helperTarget());
+    var blob = new Blob([bat], { type:"application/octet-stream" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "alarm-wake-helper.bat";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
+    var inFrame = false;
+    try{ inFrame = window.self !== window.top; }catch(e){ inFrame = true; }
+    helperStatus.textContent =
+      fmtTime(wakeDate) + " にPCを起こすヘルパーをダウンロードしました。" +
+      "ダブルクリックして登録してください。" +
+      (inFrame
+        ? "ただし、この画面のURLは外のブラウザで開けない場合があります。確実なのは「HTMLファイルとして保存」でダウンロードしたファイルを開き、そちらでヘルパーを作る方法です。"
+        : "");
+    showToast("ヘルパーをダウンロードしました。ダブルクリックして登録してください。");
   });
 
   /* ---------- アラーム一覧の描画 ---------- */
@@ -2767,6 +3257,7 @@
         : "「アラームを追加」から設定できます";
       document.title = "目覚まし時計";
     }
+    applyWakeLock();
   }
   $("snoozeCancel").addEventListener("click", function(){
     state.snooze = null; saveState(); updateNext(new Date());
@@ -2840,16 +3331,69 @@
   /* ---------- 鳴動 ---------- */
   var ringing = null;
   var ringTimeout = null, vibrateTimer = null;
+  var RESCUE_MS = 15*60*1000; // スリープ復帰時に鳴らす救済範囲
+  var CLAIM_KEY = "alarm-clock-fire-claim-v1";
+  var tabId = "t" + Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+  var lastClaimBeat = 0, lastResumeAttempt = 0;
+  function readClaim(){
+    try{
+      var raw = window.localStorage.getItem(CLAIM_KEY);
+      var claim = raw ? JSON.parse(raw) : null;
+      return (claim && claim.key) ? claim : null;
+    }catch(e){ return null; }
+  }
+  function writeClaim(stateName, key){
+    if(!key) return;
+    lastClaimBeat = Date.now();
+    try{
+      window.localStorage.setItem(CLAIM_KEY, JSON.stringify({
+        key:key, tabId:tabId, state:stateName, at:Date.now()
+      }));
+    }catch(e){}
+  }
+  // 別タブ（ヘルパーが開いたタブなど）と二重に鳴らないための判定。
+  // 操作済みタブを優先し、無操作タブは少し待ってから鳴らす。
+  function fireGate(key, diffMs){
+    var claim = readClaim();
+    if(claim && claim.key === key && claim.tabId !== tabId){
+      var age = Date.now() - (claim.at || 0);
+      if((claim.state === "stopped" || claim.state === "snoozed") && age < RESCUE_MS){
+        return "blocked";
+      }
+      if(claim.state === "ringing" && age < 15000) return "blocked";
+    }
+    if(!audioUnlocked && !(audioCtx && audioCtx.state === "running") && diffMs < 8000){
+      return "wait";
+    }
+    return "fire";
+  }
+  window.addEventListener("storage", function(ev){
+    if(ev.key !== CLAIM_KEY || !ev.newValue || !ringing) return;
+    var claim = null;
+    try{ claim = JSON.parse(ev.newValue); }catch(e){}
+    if(claim && claim.key === ringing.key && claim.tabId !== tabId &&
+       (claim.state === "stopped" || claim.state === "snoozed")){
+      ringing = null;
+      endRingingUI();
+      renderAlarms(); updateNext(new Date());
+      showToast("別のタブでアラームを止めました。");
+    }
+  });
 
   function updateRingVoiceLabel(){
     if(!ringing) return;
-    var voice = (state.settings.sound === "custom") ? activeVoice() : null;
+    var voice = (state.settings.sound === "custom" && activeVoice() && !activeVoice().broken)
+      ? activeVoice() : null;
     ringSub.textContent = ringing.baseSub +
       (voice ? " ・ " + (state.settings.randomVoice && customAudios.length > 1
         ? "ランダム：" : "自分の音声：") + voice.name : "");
   }
   function fireAlarm(info){
     ringing = info;
+    if(!ringing.key) ringing.key = (info.alarmId || "alarm") + "@" + Date.now();
+    writeClaim("ringing", ringing.key);
+    hideNightDim();
+    lastActivityAt = Date.now();
     ringTime.textContent = fmtTime(new Date());
     ringLabel.textContent = info.label || "アラーム";
     ringing.baseSub = (info.isSnooze ? "スヌーズ ・ " : "") +
@@ -2883,6 +3427,7 @@
   function stopRinging(auto){
     if(!ringing) return;
     var info = ringing; ringing = null;
+    writeClaim("stopped", info.key);
     endRingingUI();
     disableOnceAlarm(info.alarmId);
     state.snooze = null;
@@ -2893,6 +3438,7 @@
   snoozeBtn.addEventListener("click", function(){
     if(!ringing) return;
     var info = ringing; ringing = null;
+    writeClaim("snoozed", info.key);
     endRingingUI();
     var until = Date.now() + state.settings.snoozeMin*60000;
     state.snooze = {
@@ -2918,23 +3464,59 @@
     if(ringing) return;
     if(state.snooze && now.getTime() >= state.snooze.until){
       var s = state.snooze;
+      var snoozeDiff = now.getTime() - s.until;
+      var snoozeKey = "snooze@" + s.until;
+      if(snoozeDiff > RESCUE_MS){
+        state.snooze = null; saveState(); updateNext(now);
+        if(snoozeDiff < 12*3600*1000){
+          showToast(fmtTime(new Date(s.until)) +
+            " のスヌーズを鳴らし逃しました（スリープ中だったかもしれません）。");
+        }
+        return;
+      }
+      var snoozeGate = fireGate(snoozeKey, snoozeDiff);
+      if(snoozeGate === "wait") return;
       state.snooze = null; saveState();
-      fireAlarm({ alarmId:s.alarmId, time:s.time, label:s.label, repeat:s.repeat, isSnooze:true });
+      if(snoozeGate === "blocked"){ updateNext(now); return; }
+      fireAlarm({ alarmId:s.alarmId, time:s.time, label:s.label, repeat:s.repeat,
+                  isSnooze:true, key:snoozeKey });
       return;
     }
+    var missed = null;
     for(var i=0;i<state.alarms.length;i++){
       var alarm = state.alarms[i];
       if(!alarm.enabled) continue;
       var prev = prevOccurrence(alarm, now);
       if(!prev) continue;
       var diff = now.getTime() - prev.getTime();
-      if(diff < 0 || diff > 120000) continue;
+      if(diff < 0) continue;
       if(alarm.armedAt && prev.getTime() < alarm.armedAt - 1000) continue;
       if(state.lastFired[alarm.id] === prev.getTime()) continue;
+      if(diff > RESCUE_MS){
+        // 15分より前に過ぎた分は鳴らさず、鳴らし逃しとして処理する
+        if(!missed) missed = { alarm:alarm, prev:prev, diff:diff };
+        continue;
+      }
+      // 直近15分以内に過ぎたアラームは、スリープ復帰直後でも必ず鳴らす
+      var key = alarm.id + "@" + prev.getTime();
+      var gate = fireGate(key, diff);
+      if(gate === "wait") return;
       state.lastFired[alarm.id] = prev.getTime();
       saveState();
-      fireAlarm({ alarmId:alarm.id, time:alarm.time, label:alarm.label, repeat:alarm.repeat, isSnooze:false });
+      if(gate === "blocked") continue;
+      fireAlarm({ alarmId:alarm.id, time:alarm.time, label:alarm.label,
+                  repeat:alarm.repeat, isSnooze:false, key:key });
       return;
+    }
+    if(missed){
+      state.lastFired[missed.alarm.id] = missed.prev.getTime();
+      if(missed.alarm.repeat === "once") missed.alarm.enabled = false;
+      saveState(); renderAlarms(); updateNext(now);
+      if(missed.diff < 12*3600*1000){
+        showToast(missed.alarm.time +
+          " のアラームを鳴らし逃しました（スリープ中だったかもしれません）。" +
+          (missed.alarm.repeat === "once" ? "一回だけのアラームなのでオフにしました。" : ""));
+      }
     }
   }
 
@@ -2959,9 +3541,19 @@
     timeLine.setAttribute("aria-label", "現在時刻 " + pad(now.getHours()) + "時" +
       pad(now.getMinutes()) + "分" + pad(now.getSeconds()) + "秒");
     tickFirst = false;
-    if(ringing) ringTime.textContent = fmtTime(now);
+    if(ringing){
+      ringTime.textContent = fmtTime(now);
+      if(now.getTime() - lastClaimBeat > 4000) writeClaim("ringing", ringing.key);
+      if(audioCtx && audioCtx.state !== "running" &&
+         now.getTime() - lastResumeAttempt > 2000){
+        lastResumeAttempt = now.getTime();
+        var rp = audioCtx.resume();
+        if(rp && rp.catch) rp.catch(function(){});
+      }
+    }
     updateNext(now);
     checkAlarms(now);
+    updateNightDim(now);
     if(now.getMinutes() !== lastMinute){
       lastMinute = now.getMinutes();
       renderAlarms();
@@ -3182,6 +3774,13 @@
       var vsl = clone.querySelector("#volumeSlider");
       if(vsl){ vsl.classList.remove("dragging", "grabbing", "bubble-on"); vsl.style.removeProperty("--vol"); }
       var crow = clone.querySelector("#customRow"); if(crow) crow.classList.remove("drag");
+      var ndim = clone.querySelector("#nightDim"); if(ndim) ndim.classList.remove("show");
+      var hstat = clone.querySelector("#helperStatus"); if(hstat) hstat.textContent = "";
+      var wstat = clone.querySelector("#wakeStatus"); if(wstat) wstat.textContent = "";
+      var sstat = clone.querySelector("#sleepStatus");
+      if(sstat) sstat.className = "sleep-status";
+      var sstext = clone.querySelector("#sleepStatusText");
+      if(sstext) sstext.textContent = "スリープ防止：確認中…";
       clone.querySelectorAll(".dd-wrap").forEach(function(w){ w.classList.remove("open"); });
       clone.querySelectorAll(".dd-btn").forEach(function(b){ b.setAttribute("aria-expanded", "false"); });
       clone.querySelectorAll(".tp-digit").forEach(function(d){ d.classList.remove("pop", "pending"); });
@@ -3231,7 +3830,7 @@
     });
     var included = [], total = 0;
     ordered.forEach(function(record){
-      if(record.blob && total + record.blob.size <= EXPORT_AUDIO_MAX){
+      if(record.blob && !record.broken && total + record.blob.size <= EXPORT_AUDIO_MAX){
         included.push(record);
         total += record.blob.size;
       }
@@ -3267,6 +3866,7 @@
   tick();
   setInterval(tick, 250);
   applyWakeLock();
+  if(shouldHoldWakeLock()) ensureAudio();
 })();
 </script>
 
